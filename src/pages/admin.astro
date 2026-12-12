@@ -2760,8 +2760,11 @@ const imageChoices = [
           </div>
 
           <div class="space-y-4 pt-4">
-            <h3 class="text-base font-black uppercase border-b border-gray-200 pb-2">2. Pull-Quote Banner</h3>
-            ${renderTextField("home.pullQuote", "Pull Quote Text", h.pullQuote, 3)}
+            <h3 class="text-base font-black uppercase border-b border-gray-200 pb-2">2. Animated Interview Hero-Image Carousel</h3>
+            <p class="text-xs text-gray-600 m-0">
+              Automatically populates with the main hero image and link for every published interview (in-line article images are excluded).
+            </p>
+            ${renderTextField("home.carouselHeading", "Carousel Section Heading", h.carouselHeading || "Inside the Messy Middle")}
           </div>
 
           <div class="space-y-4 pt-4">

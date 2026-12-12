@@ -1,9 +1,32 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { getCollection } from 'astro:content';
 import siteContent from '../data/site-content.json';
+import HeroImageCarousel from '../components/HeroImageCarousel';
+import { resolveInterviewImage } from '../utils/articleRenderer';
 
 const home = siteContent.home || {};
 const themes = Array.isArray(home.themes) ? home.themes : [];
+
+const allInterviews = await getCollection('interviews');
+const sortedInterviews = allInterviews.sort((a, b) => {
+  if (typeof a.data.order === 'number' && typeof b.data.order === 'number') {
+    return a.data.order - b.data.order;
+  }
+  return b.data.date.valueOf() - a.data.date.valueOf();
+});
+
+const carouselInterviews = sortedInterviews.map((entry, idx) => ({
+  slug: entry.id,
+  title: entry.data.title,
+  interviewee: entry.data.interviewee,
+  role: entry.data.role,
+  company: entry.data.company,
+  readTime: entry.data.readTime,
+  coverImage: resolveInterviewImage(entry.data),
+  coverImageAlt: entry.data.coverImageAlt || `Cover image for ${entry.data.interviewee}`,
+  order: entry.data.order ?? idx + 1,
+}));
 
 const schema = {
   "@context": "https://schema.org",
@@ -64,17 +87,12 @@ const schema = {
     </div>
   </section>
 
-  <!-- Pull Quote Banner -->
-  <section class="bg-charcoal text-offwhite py-20 border-y-4 border-tiger-500 relative z-10 shadow-xl">
-    <div class="container mx-auto px-6 max-w-4xl text-center">
-      <blockquote
-        data-cms-text="home.pullQuote"
-        class="text-3xl md:text-5xl font-serif italic leading-tight text-tiger-500"
-      >
-        {home.pullQuote || '"The creative industry is stuck in a dead-end debate between doom-mongering Luddites and breathless tech evangelists. We document what\'s actually happening in the messy middle."'}
-      </blockquote>
-    </div>
-  </section>
+  <!-- Animated Interview Hero-Image Carousel (Auto-populated from Interviews) -->
+  <HeroImageCarousel
+    client:load
+    interviews={carouselInterviews}
+    heading={home.carouselHeading || "Inside the Messy Middle"}
+  />
 
   <!-- Four Core Themes with Parallax -->
   <section class="container mx-auto px-6 max-w-5xl py-32 overflow-clip relative z-0">
@@ -119,6 +137,10 @@ const schema = {
 </Layout>
 
 <style>
+:global(.no-scrollbar::-webkit-scrollbar) {
+  display: none;
+}
+
 @keyframes parallax {
   from {
     transform: translateY(var(--parallax-offset, 100px));
