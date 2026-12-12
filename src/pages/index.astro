@@ -92,6 +92,7 @@ const schema = {
     client:load
     interviews={carouselInterviews}
     heading={home.carouselHeading || "Inside the Messy Middle"}
+    holdSeconds={Number(home.carouselHoldSeconds) || 5}
   />
 
   <!-- Four Core Themes with Parallax -->
@@ -137,8 +138,68 @@ const schema = {
 </Layout>
 
 <style>
-:global(.no-scrollbar::-webkit-scrollbar) {
-  display: none;
+@keyframes rttSlideInFromRight {
+  0% {
+    transform: translateX(100%) scale(1.03);
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateX(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes rttSlideOutToLeft {
+  0% {
+    transform: translateX(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-100%) scale(0.97);
+    opacity: 0.35;
+  }
+}
+
+@keyframes rttSlideInFromLeft {
+  0% {
+    transform: translateX(-100%) scale(1.03);
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateX(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes rttSlideOutToRight {
+  0% {
+    transform: translateX(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(100%) scale(0.97);
+    opacity: 0.35;
+  }
+}
+
+:global(.rtt-slide-in-from-right) {
+  animation: rttSlideInFromRight 850ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  will-change: transform, opacity;
+}
+
+:global(.rtt-slide-out-to-left) {
+  animation: rttSlideOutToLeft 850ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  will-change: transform, opacity;
+}
+
+:global(.rtt-slide-in-from-left) {
+  animation: rttSlideInFromLeft 850ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  will-change: transform, opacity;
+}
+
+:global(.rtt-slide-out-to-right) {
+  animation: rttSlideOutToRight 850ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  will-change: transform, opacity;
 }
 
 @keyframes parallax {

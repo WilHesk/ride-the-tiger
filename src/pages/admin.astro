@@ -989,7 +989,7 @@ const imageChoices = [
                     class="page-sec-btn w-full text-left p-3.5 border-2 border-charcoal bg-charcoal text-tiger-500 font-bold uppercase tracking-wider text-xs cursor-pointer flex items-center justify-between"
                   >
                     <span>Home Page (/)</span>
-                    <span>Hero, Quote, 4 Themes</span>
+                    <span>Hero, Carousel, 4 Themes</span>
                   </button>
                 </li>
                 <li>
@@ -2762,9 +2762,43 @@ const imageChoices = [
           <div class="space-y-4 pt-4">
             <h3 class="text-base font-black uppercase border-b border-gray-200 pb-2">2. Animated Interview Hero-Image Carousel</h3>
             <p class="text-xs text-gray-600 m-0">
-              Automatically populates with the main hero image and link for every published interview (in-line article images are excluded).
+              Displays one interview hero image at a time with an ease-in-out slide transition, auto-populated from all published interviews (in-line article images are excluded).
             </p>
             ${renderTextField("home.carouselHeading", "Carousel Section Heading", h.carouselHeading || "Inside the Messy Middle")}
+            <div class="p-4 bg-gray-50 border border-gray-300 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="text-xs font-black uppercase tracking-wider text-charcoal">
+                  How Long Each Image Stays Visible (Seconds)
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min="1"
+                    max="30"
+                    step="0.5"
+                    data-site-field="home.carouselHoldSeconds"
+                    data-site-field-type="number"
+                    id="home-carousel-hold-num"
+                    value="${escapeHtml(h.carouselHoldSeconds ?? 5)}"
+                    class="w-20 px-2.5 py-1 border-2 border-charcoal bg-white text-charcoal font-black text-sm text-center"
+                  />
+                  <span class="text-xs font-bold uppercase text-charcoal">sec</span>
+                </div>
+              </div>
+              <input
+                type="range"
+                min="1"
+                max="30"
+                step="0.5"
+                id="home-carousel-hold-range"
+                value="${escapeHtml(h.carouselHoldSeconds ?? 5)}"
+                aria-label="Slide to adjust how many seconds each image stays visible"
+                class="w-full accent-[var(--color-tiger-500)] cursor-pointer"
+              />
+              <p class="text-xs text-gray-500 m-0">
+                Each hero image slides in with ease-in-out, pauses for this duration, then moves onto the next interview (default: 5 seconds).
+              </p>
+            </div>
           </div>
 
           <div class="space-y-4 pt-4">
@@ -2786,6 +2820,18 @@ const imageChoices = [
             ${renderTextField("home.bottomCtaLabel", "Bottom Button Label", h.bottomCtaLabel)}
           </div>
         `;
+
+        const holdNum = document.getElementById("home-carousel-hold-num") as HTMLInputElement | null;
+        const holdRange = document.getElementById("home-carousel-hold-range") as HTMLInputElement | null;
+        if (holdNum && holdRange) {
+          holdRange.addEventListener("input", () => {
+            holdNum.value = holdRange.value;
+          });
+          holdNum.addEventListener("input", () => {
+            const val = Math.max(1, Math.min(30, Number(holdNum.value) || 5));
+            holdRange.value = String(val);
+          });
+        }
       } else if (activePageSection === "interviewsPage") {
         const ip = currentSiteContent.interviewsPage || {};
         fieldsContainer.innerHTML = `
@@ -2863,7 +2909,11 @@ const imageChoices = [
         .forEach((el) => {
           const path = el.dataset.siteField;
           if (path) {
-            setByPath(currentSiteContent, path, el.value);
+            const val =
+              el.dataset.siteFieldType === "number"
+                ? Math.max(1, Math.min(60, Number(el.value) || 5))
+                : el.value;
+            setByPath(currentSiteContent, path, val);
           }
         });
 

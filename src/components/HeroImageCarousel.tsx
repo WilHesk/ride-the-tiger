@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 export type CarouselInterview = {
   slug: string;
@@ -13,6 +13,14 @@ export type CarouselInterview = {
 };
 
 const INTERVIEWS_STORAGE_KEY = 'rtt_cms_interviews_v1';
+const SITE_CONTENT_STORAGE_KEY = 'rtt_cms_site_content_v1';
+const TRANSITION_MS = 850;
+
+function clampHoldSeconds(val: unknown, fallback = 5): number {
+  const num = Number(val);
+  if (!Number.isFinite(num) || num <= 0) return fallback;
+  return Math.max(1, Math.min(60, Math.round(num * 10) / 10));
+}
 
 function normalizeCloudInterviews(rawList: any[]): CarouselInterview[] {
   return rawList
@@ -39,31 +47,70 @@ function normalizeCloudInterviews(rawList: any[]): CarouselInterview[] {
 
 export default function HeroImageCarousel({
   interviews: initialInterviews,
-  heading = 'Inside the Messy Middle',
+  heading: initialHeading = 'Inside the Messy Middle',
+  holdSeconds: initialHoldSeconds = 5,
 }: {
   interviews: CarouselInterview[];
   heading?: string;
+  holdSeconds?: number;
 }) {
   const [items, setItems] = useState<CarouselInterview[]>(initialInterviews);
-  const [isPaused, setIsPaused] = useState(false);
+  const [heading, setHeading] = useState<string>(initialHeading);
+  const [holdSeconds, setHoldSeconds] = useState<number>(
+    clampHoldSeconds(initialHoldSeconds, 5)
+  );
+
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [prevIndex, setPrevIndex] = useState<number | null>(null);
+  const [direction, setDirection] = useState<'next' | 'prev'>('next');
+  const [transitionKey, setTransitionKey] = useState(0);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+
+  const [isHoverPaused, setIsHoverPaused] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
 
-  const scrollerRef = useRef<HTMLDivElement | null>(null);
-  const singleSetRef = useRef<HTMLDivElement | null>(null);
-  const rafRef = useRef<number | null>(null);
-  const lastTimeRef = useRef<number | null>(null);
-  const isManualScrollingRef = useRef(false);
-  const manualScrollTimerRef = useRef<number | null>(null);
+  const elapsedMsRef = useRef(0);
+  const transitionTimerRef = useRef<number | null>(null);
+  const touchStartXRef = useRef<number | null>(null);
 
-  // Hydrate latest interviews from localStorage + /__cms-sync so newly added articles auto-populate
+  const baseItems = items.length > 0 ? items : initialInterviews;
+  const total = baseItems.length;
+
+  // Detect prefers-reduced-motion
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReducedMotion(mq.matches);
+    const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener?.('change', handler);
+    return () => mq.removeEventListener?.('change', handler);
+  }, []);
+
+  // Hydrate latest interviews + admin hold duration & heading from localStorage + /__cms-sync
+  useEffect(() => {
+    const applySiteConfig = (sc: any) => {
+      if (!sc?.home) return;
+      if (typeof sc.home.carouselHeading === 'string' && sc.home.carouselHeading.trim()) {
+        setHeading(sc.home.carouselHeading.trim());
+      }
+      if (sc.home.carouselHoldSeconds !== undefined && sc.home.carouselHoldSeconds !== '') {
+        setHoldSeconds(clampHoldSeconds(sc.home.carouselHoldSeconds, initialHoldSeconds));
+      }
+    };
+
     try {
-      const saved = localStorage.getItem(INTERVIEWS_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
+      const savedInterviews = localStorage.getItem(INTERVIEWS_STORAGE_KEY);
+      if (savedInterviews) {
+        const parsed = JSON.parse(savedInterviews);
         if (Array.isArray(parsed) && parsed.length > 0) {
           setItems(normalizeCloudInterviews(parsed));
         }
+      }
+      const savedSite = localStorage.getItem(SITE_CONTENT_STORAGE_KEY);
+      if (savedSite) {
+        applySiteConfig(JSON.parse(savedSite));
       }
     } catch {
       // ignore storage errors
@@ -84,112 +131,150 @@ export default function HeroImageCarousel({
           }
           setItems(normalizeCloudInterviews(cloud.interviews));
         }
+        if (cloud.siteContent) {
+          applySiteConfig(cloud.siteContent);
+        }
       })
       .catch(() => {});
+  }, [initialHoldSeconds]);
+
+  // Keep currentIndex valid if interviews list shrinks
+  useEffect(() => {
+    if (total > 0 && currentIndex >= total) {
+      setCurrentIndex(0);
+      setPrevIndex(null);
+      elapsedMsRef.current = 0;
+      setProgress(0);
+    }
+  }, [total, currentIndex]);
+
+  const goToIndex = useCallback(
+    (targetIdx: number, dir: 'next' | 'prev') => {
+      if (total <= 1) return;
+      const normalized = ((targetIdx % total) + total) % total;
+      if (normalized === currentIndex) return;
+
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+
+      setPrevIndex(currentIndex);
+      setCurrentIndex(normalized);
+      setDirection(dir);
+      setTransitionKey((k) => k + 1);
+      elapsedMsRef.current = 0;
+      setProgress(0);
+
+      if (reducedMotion) {
+        setPrevIndex(null);
+        setIsTransitioning(false);
+      } else {
+        setIsTransitioning(true);
+        transitionTimerRef.current = window.setTimeout(() => {
+          setPrevIndex(null);
+          setIsTransitioning(false);
+        }, TRANSITION_MS);
+      }
+    },
+    [currentIndex, total, reducedMotion]
+  );
+
+  const handleNext = useCallback(() => {
+    goToIndex(currentIndex + 1, 'next');
+  }, [currentIndex, goToIndex]);
+
+  const handlePrev = useCallback(() => {
+    goToIndex(currentIndex - 1, 'prev');
+  }, [currentIndex, goToIndex]);
+
+  // Clean up transition timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+    };
   }, []);
 
-  // Ensure one logical half-track is wide enough for seamless infinite looping even with 1–2 articles
-  const baseItems = items.length > 0 ? items : initialInterviews;
-  const repeatFactor = baseItems.length > 0 ? Math.max(1, Math.ceil(4 / baseItems.length)) : 1;
-  const halfTrackItems: CarouselInterview[] = [];
-  for (let r = 0; r < repeatFactor; r++) {
-    halfTrackItems.push(...baseItems);
-  }
-
-  // Smooth infinite marquee animation with automatic pause on hover/focus & reduced-motion support
+  // Hold timer: pauses smoothly on hover/focus/manual pause & while animating
   useEffect(() => {
-    const scroller = scrollerRef.current;
-    if (!scroller || halfTrackItems.length === 0) return;
+    if (total <= 1 || reducedMotion) {
+      setProgress(0);
+      return;
+    }
 
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) return;
-
-    const SPEED_PX_PER_SEC = 52;
+    const holdMs = holdSeconds * 1000;
+    let rafId: number | null = null;
+    let lastTick: number | null = null;
 
     const tick = (now: number) => {
-      if (lastTimeRef.current === null) {
-        lastTimeRef.current = now;
-      }
-      const dt = Math.min((now - lastTimeRef.current) / 1000, 0.1);
-      lastTimeRef.current = now;
+      if (lastTick === null) lastTick = now;
+      const dt = Math.min(now - lastTick, 100);
+      lastTick = now;
 
-      if (!isPaused && !userPaused && !isManualScrollingRef.current) {
-        const loopWidth = singleSetRef.current?.offsetWidth || scroller.scrollWidth / 2;
-        if (loopWidth > 0) {
-          scroller.scrollLeft += SPEED_PX_PER_SEC * dt;
-          if (scroller.scrollLeft >= loopWidth) {
-            scroller.scrollLeft -= loopWidth;
-          }
+      if (!isHoverPaused && !userPaused && !isTransitioning) {
+        elapsedMsRef.current += dt;
+        const pct = Math.min(100, (elapsedMsRef.current / holdMs) * 100);
+        setProgress(pct);
+
+        if (elapsedMsRef.current >= holdMs) {
+          elapsedMsRef.current = 0;
+          setProgress(0);
+          handleNext();
+          return;
         }
       }
 
-      rafRef.current = requestAnimationFrame(tick);
+      rafId = requestAnimationFrame(tick);
     };
 
-    rafRef.current = requestAnimationFrame(tick);
+    rafId = requestAnimationFrame(tick);
     return () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-      lastTimeRef.current = null;
+      if (rafId !== null) cancelAnimationFrame(rafId);
     };
-  }, [isPaused, userPaused, halfTrackItems.length]);
+  }, [
+    total,
+    holdSeconds,
+    isHoverPaused,
+    userPaused,
+    isTransitioning,
+    reducedMotion,
+    handleNext,
+  ]);
 
-  const handleStep = (direction: -1 | 1) => {
-    const scroller = scrollerRef.current;
-    if (!scroller) return;
-    const loopWidth = singleSetRef.current?.offsetWidth || scroller.scrollWidth / 2;
-    const stepPx = Math.min(540, Math.max(300, scroller.clientWidth * 0.65));
+  if (total === 0) return null;
 
-    isManualScrollingRef.current = true;
-    if (manualScrollTimerRef.current !== null) {
-      window.clearTimeout(manualScrollTimerRef.current);
-    }
+  const activeItem = baseItems[currentIndex] || baseItems[0];
+  const outgoingItem = prevIndex !== null ? baseItems[prevIndex] : null;
 
-    // Wrap cleanly before scrolling backward past 0
-    if (direction === -1 && scroller.scrollLeft < stepPx && loopWidth > 0) {
-      scroller.scrollLeft += loopWidth;
-    }
-
-    scroller.scrollBy({
-      left: direction * stepPx,
-      behavior: 'smooth',
-    });
-
-    manualScrollTimerRef.current = window.setTimeout(() => {
-      if (loopWidth > 0 && scroller.scrollLeft >= loopWidth) {
-        scroller.scrollLeft -= loopWidth;
-      }
-      isManualScrollingRef.current = false;
-    }, 650);
-  };
-
-  if (baseItems.length === 0) return null;
-
-  const renderCard = (item: CarouselInterview, key: string, ariaHidden = false) => (
+  const renderSlide = (
+    item: CarouselInterview,
+    roleClass: string,
+    key: string,
+    isInteractive: boolean
+  ) => (
     <a
       key={key}
       href={`/interviews/${item.slug}`}
-      tabIndex={ariaHidden ? -1 : 0}
-      aria-hidden={ariaHidden || undefined}
-      className="group relative block shrink-0 w-[84vw] sm:w-[460px] lg:w-[540px] bg-black border-2 border-white/15 hover:border-tiger-500 overflow-hidden shadow-2xl transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-tiger-500"
-      style={{ aspectRatio: '1200 / 628' }}
+      tabIndex={isInteractive ? 0 : -1}
+      aria-hidden={!isInteractive || undefined}
+      className={`group block absolute inset-0 w-full h-full overflow-hidden focus:outline-none focus:ring-2 focus:ring-inset focus:ring-tiger-500 ${roleClass}`}
     >
       <img
         src={item.coverImage}
-        alt={ariaHidden ? '' : item.coverImageAlt}
+        alt={isInteractive ? item.coverImageAlt : ''}
         className="w-full h-full object-cover group-hover:scale-105 group-hover:brightness-110 transition-all duration-700"
         loading="eager"
         width={1200}
         height={628}
       />
 
-      {/* Editorial scrim for legible overlay text */}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#161b23]/95 via-[#161b23]/45 to-transparent pointer-events-none transition-opacity duration-300" />
+      {/* Gradient scrim for crisp overlay text legibility */}
+      <div className="absolute inset-0 bg-gradient-to-t from-[#141921]/95 via-[#141921]/35 to-transparent pointer-events-none" />
 
-      {/* Top-right floating article link pill */}
-      <div className="absolute top-3.5 right-3.5 z-10">
-        <span className="inline-flex items-center gap-1.5 bg-tiger-500 group-hover:bg-offwhite text-charcoal text-[11px] font-black uppercase tracking-widest px-3 py-1.5 shadow-lg transition-colors duration-200">
+      {/* Floating top-right CTA badge */}
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10">
+        <span className="inline-flex items-center gap-2 bg-tiger-500 group-hover:bg-offwhite text-charcoal text-xs font-black uppercase tracking-widest px-4 py-2 shadow-xl transition-colors duration-200">
           Read Interview
           <span
             aria-hidden="true"
@@ -200,120 +285,195 @@ export default function HeroImageCarousel({
         </span>
       </div>
 
-      {/* Bottom overlay caption & headline */}
-      <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 z-10 flex flex-col justify-end">
-        <div className="flex items-center gap-2 mb-1.5">
-          <span className="text-xs font-black uppercase tracking-widest text-tiger-500">
+      {/* Bottom overlayed interview metadata & title */}
+      <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 lg:p-10 z-10 flex flex-col justify-end">
+        <div className="flex flex-wrap items-center gap-2 mb-2">
+          <span className="bg-charcoal/85 border border-tiger-500/60 text-tiger-500 text-xs font-black uppercase tracking-widest px-2.5 py-0.5">
             {item.interviewee}
           </span>
           {item.role && (
-            <>
-              <span className="text-white/40 text-xs">&middot;</span>
-              <span className="text-xs font-medium text-gray-300 truncate">
-                {item.role}
-              </span>
-            </>
+            <span className="text-xs sm:text-sm font-semibold text-gray-200">
+              {item.role}
+              {item.company ? ` · ${item.company}` : ''}
+            </span>
           )}
         </div>
-        <h3 className="text-lg sm:text-xl font-black uppercase tracking-tight leading-snug text-offwhite group-hover:text-tiger-500 transition-colors line-clamp-2 m-0">
+        <h3 className="text-xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight leading-[1.05] text-offwhite group-hover:text-tiger-500 transition-colors max-w-3xl m-0 drop-shadow-md">
           {item.title}
         </h3>
       </div>
     </a>
   );
 
+  const incomingAnimClass =
+    isTransitioning && !reducedMotion
+      ? direction === 'next'
+        ? 'rtt-slide-in-from-right'
+        : 'rtt-slide-in-from-left'
+      : '';
+
+  const outgoingAnimClass =
+    isTransitioning && !reducedMotion
+      ? direction === 'next'
+        ? 'rtt-slide-out-to-left'
+        : 'rtt-slide-out-to-right'
+      : '';
+
   return (
     <section
-      aria-label="Featured interviews gallery"
-      className="bg-charcoal text-offwhite py-14 sm:py-16 border-y-4 border-tiger-500 relative z-10 shadow-xl overflow-hidden"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      onFocus={() => setIsPaused(true)}
+      aria-label="Featured interviews spotlight carousel"
+      className="bg-charcoal text-offwhite py-14 sm:py-16 border-y-4 border-tiger-500 relative z-10 shadow-xl"
+      onMouseEnter={() => setIsHoverPaused(true)}
+      onMouseLeave={() => setIsHoverPaused(false)}
+      onFocus={() => setIsHoverPaused(true)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-          setIsPaused(false);
+          setIsHoverPaused(false);
         }
       }}
     >
-      {/* Top header bar with controls */}
-      <div className="container mx-auto px-6 max-w-5xl mb-7 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-black uppercase tracking-widest text-tiger-500 mb-1.5">
-            Latest Conversations &middot; {baseItems.length}{' '}
-            {baseItems.length === 1 ? 'Interview' : 'Interviews'}
-          </p>
-          <h2
-            data-cms-text="home.carouselHeading"
-            className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-offwhite m-0"
-          >
-            {heading}
-          </h2>
+      <div className="container mx-auto px-6 max-w-5xl">
+        {/* Header & Controls */}
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-black uppercase tracking-widest text-tiger-500 mb-1.5">
+              Featured Interviews &middot;{' '}
+              <span className="font-mono">
+                {String(currentIndex + 1).padStart(2, '0')} /{' '}
+                {String(total).padStart(2, '0')}
+              </span>
+            </p>
+            <h2
+              data-cms-text="home.carouselHeading"
+              className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-offwhite m-0"
+            >
+              {heading}
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handlePrev}
+              aria-label="Previous interview"
+              disabled={total <= 1}
+              className="w-10 h-10 flex items-center justify-center border border-white/25 hover:border-tiger-500 hover:bg-tiger-500 hover:text-charcoal text-offwhite transition-colors cursor-pointer disabled:opacity-40"
+            >
+              &larr;
+            </button>
+            <button
+              type="button"
+              onClick={handleNext}
+              aria-label="Next interview"
+              disabled={total <= 1}
+              className="w-10 h-10 flex items-center justify-center border border-white/25 hover:border-tiger-500 hover:bg-tiger-500 hover:text-charcoal text-offwhite transition-colors cursor-pointer disabled:opacity-40"
+            >
+              &rarr;
+            </button>
+            <button
+              type="button"
+              onClick={() => setUserPaused((p) => !p)}
+              aria-label={
+                userPaused ? 'Resume slideshow' : 'Pause slideshow'
+              }
+              className="h-10 px-3.5 text-xs font-bold uppercase tracking-widest border border-white/25 hover:border-tiger-500 text-gray-200 hover:text-tiger-500 transition-colors cursor-pointer"
+            >
+              {userPaused ? 'Play' : 'Pause'}
+            </button>
+            <a
+              href="/interviews"
+              className="hidden sm:inline-flex items-center h-10 px-4 bg-tiger-500 hover:bg-tiger-600 text-charcoal text-xs font-black uppercase tracking-widest transition-colors ml-1"
+            >
+              All Interviews &rarr;
+            </a>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => handleStep(-1)}
-            aria-label="Previous interview"
-            className="w-10 h-10 flex items-center justify-center border border-white/25 hover:border-tiger-500 hover:bg-tiger-500 hover:text-charcoal text-offwhite transition-colors cursor-pointer"
-          >
-            &larr;
-          </button>
-          <button
-            type="button"
-            onClick={() => handleStep(1)}
-            aria-label="Next interview"
-            className="w-10 h-10 flex items-center justify-center border border-white/25 hover:border-tiger-500 hover:bg-tiger-500 hover:text-charcoal text-offwhite transition-colors cursor-pointer"
-          >
-            &rarr;
-          </button>
-          <button
-            type="button"
-            onClick={() => setUserPaused((p) => !p)}
-            aria-label={userPaused ? 'Resume carousel animation' : 'Pause carousel animation'}
-            className="h-10 px-3.5 text-xs font-bold uppercase tracking-widest border border-white/25 hover:border-tiger-500 text-gray-200 hover:text-tiger-500 transition-colors cursor-pointer"
-          >
-            {userPaused ? 'Play' : 'Pause'}
-          </button>
-          <a
-            href="/interviews"
-            className="hidden sm:inline-flex items-center h-10 px-4 bg-tiger-500 hover:bg-tiger-600 text-charcoal text-xs font-black uppercase tracking-widest transition-colors ml-1"
-          >
-            All Interviews &rarr;
-          </a>
-        </div>
-      </div>
-
-      {/* Animated carousel track with subtle edge fades */}
-      <div className="relative">
+        {/* Single-Slide Spotlight Stage (1200x628 landscape framing) */}
         <div
-          aria-hidden="true"
-          className="pointer-events-none hidden md:block absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#232A36] to-transparent z-20"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none hidden md:block absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-[#232A36] to-transparent z-20"
-        />
-
-        <div
-          ref={scrollerRef}
-          className="flex overflow-x-auto no-scrollbar select-none"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          className="relative w-full overflow-hidden bg-black border-2 border-white/15 hover:border-tiger-500/80 shadow-2xl transition-colors duration-300"
+          style={{ aspectRatio: '1200 / 628' }}
+          onTouchStart={(e) => {
+            touchStartXRef.current = e.touches[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(e) => {
+            if (touchStartXRef.current === null) return;
+            const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
+            const delta = endX - touchStartXRef.current;
+            touchStartXRef.current = null;
+            if (Math.abs(delta) > 45) {
+              if (delta < 0) handleNext();
+              else handlePrev();
+            }
+          }}
         >
-          {/* Set A (measured for seamless wrap) */}
-          <div ref={singleSetRef} className="flex gap-6 pr-6 pl-6 shrink-0">
-            {halfTrackItems.map((item, idx) =>
-              renderCard(item, `set-a-${item.slug}-${idx}`, false)
+          {/* Outgoing slide gliding out with ease-in-out */}
+          {outgoingItem &&
+            renderSlide(
+              outgoingItem,
+              `z-10 ${outgoingAnimClass}`,
+              `out-${outgoingItem.slug}-${transitionKey}`,
+              false
             )}
-          </div>
 
-          {/* Set B (duplicate for infinite seamless scroll) */}
-          <div className="flex gap-6 pr-6 shrink-0" aria-hidden="true">
-            {halfTrackItems.map((item, idx) =>
-              renderCard(item, `set-b-${item.slug}-${idx}`, true)
-            )}
-          </div>
+          {/* Incoming / active slide gliding in with ease-in-out */}
+          {renderSlide(
+            activeItem,
+            `z-20 ${incomingAnimClass}`,
+            `in-${activeItem.slug}-${transitionKey}`,
+            true
+          )}
+
+          {/* Hold-duration progress bar along the bottom edge */}
+          {total > 1 && !reducedMotion && (
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 bottom-0 h-1 bg-white/15 z-30 pointer-events-none"
+            >
+              <div
+                className="h-full bg-tiger-500 transition-none"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          )}
         </div>
+
+        {/* Slide Indicator Pills */}
+        {total > 1 && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-2" role="tablist" aria-label="Choose interview slide">
+              {baseItems.map((item, idx) => {
+                const isActive = idx === currentIndex;
+                return (
+                  <button
+                    key={item.slug}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={`Show interview with ${item.interviewee}`}
+                    title={`${item.interviewee} — ${item.title}`}
+                    onClick={() =>
+                      goToIndex(idx, idx > currentIndex ? 'next' : 'prev')
+                    }
+                    className={`h-2.5 transition-all duration-300 cursor-pointer ${
+                      isActive
+                        ? 'w-10 bg-tiger-500'
+                        : 'w-2.5 bg-white/30 hover:bg-white/60'
+                    }`}
+                  />
+                );
+              })}
+            </div>
+
+            <p className="text-[11px] uppercase tracking-widest text-gray-400 m-0">
+              {userPaused
+                ? 'Paused'
+                : isHoverPaused
+                  ? 'Paused on hover'
+                  : `Auto-advances every ${holdSeconds}s`}
+            </p>
+          </div>
+        )}
       </div>
     </section>
   );
