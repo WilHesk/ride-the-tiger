@@ -94,7 +94,7 @@ const schema = {
     data-interview-slug={interview.id}
     class="bg-white border-b-8 border-tiger-500"
   >
-    <header class="container mx-auto px-6 max-w-4xl py-20 lg:py-32">
+    <header data-rtt-pad="articleHeader containerX" class="container mx-auto px-6 max-w-4xl py-20 lg:py-32">
       <div class="mb-8 flex flex-wrap justify-between gap-4 items-center">
         <div id="interview-tags-list" class="flex flex-wrap gap-3 items-center">
           {interview.data.tags.map(tag => (
@@ -115,6 +115,7 @@ const schema = {
 
       <h1
         id="interview-title"
+        data-rtt-text="articleTitle"
         class="text-5xl md:text-7xl font-black uppercase tracking-tighter leading-[0.9] mb-12"
       >
         {interview.data.title}
@@ -137,6 +138,7 @@ const schema = {
       
       <blockquote
         id="interview-quote"
+        data-rtt-text="articleQuote"
         class="pull-quote text-2xl md:text-4xl max-w-3xl mb-12"
       >
         "{interview.data.quote}"
@@ -170,8 +172,8 @@ const schema = {
       </div>
     </header>
 
-    <div class="bg-[var(--color-offwhite)] py-16 lg:py-20 border-t border-gray-200">
-      <div class="container mx-auto px-6 max-w-3xl">
+    <div data-rtt-pad="articleBodyY" class="bg-[var(--color-offwhite)] py-16 lg:py-20 border-t border-gray-200">
+      <div data-rtt-pad="containerX" class="container mx-auto px-6 max-w-3xl">
         <!-- SUBSTACK-STYLE AUDIO NARRATION PLAYER -->
         <div
           id="rtt-audio-player-card"
@@ -266,6 +268,7 @@ const schema = {
 
         <div
           id="interview-body-container"
+          data-rtt-prose="article"
           class="prose prose-lg prose-neutral max-w-none 
           prose-h2:text-3xl prose-h2:font-bold prose-h2:uppercase prose-h2:tracking-tight prose-h2:mt-16 prose-h2:mb-8
           prose-h3:text-3xl prose-h3:font-bold prose-h3:uppercase prose-h3:tracking-tight prose-h3:mt-16 prose-h3:mb-8

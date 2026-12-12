@@ -14,16 +14,18 @@ const sortedInterviews = allInterviews.sort((a, b) => {
 });
 ---
 <Layout title={siteContent.seo?.interviewsTitle || "Interviews | Ride The Tiger"}>
-  <div class="container mx-auto px-6 max-w-5xl py-20 min-h-screen">
+  <div data-rtt-pad="pageY containerX" class="container mx-auto px-6 max-w-5xl py-20 min-h-screen">
     <header class="mb-16 border-b-4 border-tiger-500 pb-8 inline-block">
       <h1
         data-cms-text="interviewsPage.heading"
+        data-rtt-text="pageH1"
         class="text-5xl font-bold tracking-tight mb-4 font-sans uppercase"
       >
         {interviewsPage.heading || "The Interviews"}
       </h1>
       <p
         data-cms-text="interviewsPage.subheading"
+        data-rtt-text="pageSubheading"
         class="text-2xl text-gray-500 font-serif italic"
       >
         {interviewsPage.subheading || "Unfiltered conversations on creative survival."}

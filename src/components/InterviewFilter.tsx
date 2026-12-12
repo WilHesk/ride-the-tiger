@@ -158,10 +158,10 @@ export default function InterviewFilter({ interviews: initialInterviews }: { int
                     </span>
                   ))}
                 </div>
-                <h3 className="text-2xl font-bold uppercase tracking-tight mb-4 group-hover:text-tiger-600 transition-colors">
+                <h3 data-rtt-text="cardTitle" className="text-2xl font-bold uppercase tracking-tight mb-4 group-hover:text-tiger-600 transition-colors">
                   {interview.data.title}
                 </h3>
-                <p className="text-gray-600 leading-relaxed mb-6 flex-grow">
+                <p data-rtt-text="cardExcerpt" className="text-gray-600 leading-relaxed mb-6 flex-grow">
                   {interview.data.excerpt}
                 </p>
                 <div className="mt-auto pt-6 border-t border-gray-100 flex justify-between items-center text-sm">

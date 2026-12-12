@@ -4,6 +4,7 @@ import { getCollection } from "astro:content";
 import siteContent from "../data/site-content.json";
 import adminAccounts from "../data/admin-accounts.json";
 import { resolveInterviewImage } from "../utils/articleRenderer";
+import DesignStudio from "../components/DesignStudio";
 
 const allInterviews = await getCollection("interviews");
 const sortedInterviews = allInterviews.sort((a, b) => {
@@ -331,10 +332,19 @@ const imageChoices = [
               type="button"
               role="tab"
               aria-selected="false"
+              data-studio-tab="design"
+              class="studio-tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold uppercase tracking-wider border cursor-pointer transition-colors bg-white text-charcoal border-gray-300 hover:border-charcoal"
+            >
+              4. Text Sizes &amp; Padding
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
               data-studio-tab="analytics"
               class="studio-tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold uppercase tracking-wider border cursor-pointer transition-colors bg-white text-charcoal border-gray-300 hover:border-charcoal"
             >
-              4. Analytics &amp; Backups
+              5. Analytics &amp; Backups
             </button>
           </div>
 
@@ -1074,7 +1084,18 @@ const imageChoices = [
         </div>
 
         <!-- =========================================================
-             TAB 4: ANALYTICS, BACKUPS & CACHE RESET
+             TAB 4: RESPONSIVE TEXT SIZES & PADDING STUDIO
+             ========================================================= -->
+        <div id="studio-panel-design" hidden>
+          <DesignStudio
+            client:load
+            initialSiteContent={siteContent}
+            sampleArticleSlug={initialInterviewsData[0]?.slug || "joe-emery"}
+          />
+        </div>
+
+        <!-- =========================================================
+             TAB 5: ANALYTICS, BACKUPS & CACHE RESET
              ========================================================= -->
         <div id="studio-panel-analytics" hidden class="space-y-8">
           <div class="bg-white border-2 border-charcoal p-6 sm:p-8 space-y-6">
@@ -1551,6 +1572,7 @@ const imageChoices = [
       gdrive: document.getElementById("studio-panel-gdrive"),
       interviews: document.getElementById("studio-panel-interviews"),
       pages: document.getElementById("studio-panel-pages"),
+      design: document.getElementById("studio-panel-design"),
       analytics: document.getElementById("studio-panel-analytics"),
     };
 
@@ -1569,7 +1591,8 @@ const imageChoices = [
       });
 
       if (stickySaveBtn && stickySaveLabel) {
-        stickySaveBtn.hidden = target === "analytics" || target === "gdrive";
+        stickySaveBtn.hidden =
+          target === "analytics" || target === "gdrive" || target === "design";
         stickySaveLabel.textContent =
           target === "pages" ? "Save Page Text & SEO" : "Save Interview Post";
       }
@@ -2904,6 +2927,18 @@ const imageChoices = [
 
     async function saveWholeSiteContent() {
       if (!fieldsContainer) return;
+      // Preserve latest design tokens saved via the Design Studio tab
+      try {
+        const storedRaw = localStorage.getItem(SITE_CONTENT_KEY);
+        if (storedRaw) {
+          const parsedStored = JSON.parse(storedRaw);
+          if (parsedStored?.design) {
+            currentSiteContent.design = parsedStored.design;
+          }
+        }
+      } catch {
+        // ignore
+      }
       fieldsContainer
         .querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[data-site-field]")
         .forEach((el) => {

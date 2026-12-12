@@ -298,7 +298,10 @@ export default function HeroImageCarousel({
             </span>
           )}
         </div>
-        <h3 className="text-xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight leading-[1.05] text-offwhite group-hover:text-tiger-500 transition-colors max-w-3xl m-0 drop-shadow-md">
+        <h3
+          data-rtt-text="carouselSlideTitle"
+          className="text-xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight leading-[1.05] text-offwhite group-hover:text-tiger-500 transition-colors max-w-3xl m-0 drop-shadow-md"
+        >
           {item.title}
         </h3>
       </div>
@@ -322,6 +325,7 @@ export default function HeroImageCarousel({
   return (
     <section
       aria-label="Featured interviews spotlight carousel"
+      data-rtt-pad="carouselY"
       className="bg-charcoal text-offwhite py-14 sm:py-16 border-y-4 border-tiger-500 relative z-10 shadow-xl"
       onMouseEnter={() => setIsHoverPaused(true)}
       onMouseLeave={() => setIsHoverPaused(false)}
@@ -332,7 +336,7 @@ export default function HeroImageCarousel({
         }
       }}
     >
-      <div className="container mx-auto px-6 max-w-5xl">
+      <div data-rtt-pad="containerX" className="container mx-auto px-6 max-w-5xl">
         {/* Header & Controls */}
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -345,6 +349,7 @@ export default function HeroImageCarousel({
             </p>
             <h2
               data-cms-text="home.carouselHeading"
+              data-rtt-text="carouselHeading"
               className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-offwhite m-0"
             >
               {heading}

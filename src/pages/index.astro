@@ -48,14 +48,15 @@ const schema = {
 
 <Layout title={siteContent.seo?.homeTitle || "Ride The Tiger | Editorial Series on Creative Survival"} schema={schema}>
   <!-- Hero Section -->
-  <section class="container mx-auto px-6 max-w-5xl py-20 lg:py-32">
+  <section data-rtt-pad="homeHero containerX" class="container mx-auto px-6 max-w-5xl py-20 lg:py-32">
     <div
       data-cms-text="home.badge"
+      data-rtt-text="homeBadge"
       class="mb-4 inline-block bg-charcoal text-tiger-500 font-bold uppercase tracking-widest text-xs px-3 py-1"
     >
       {home.badge || "An Editorial Series on Creative Survival"}
     </div>
-    <h1 class="text-6xl md:text-8xl font-black tracking-tighter uppercase leading-[0.9] mb-8">
+    <h1 data-rtt-text="homeHeroH1" class="text-6xl md:text-8xl font-black tracking-tighter uppercase leading-[0.9] mb-8">
       <span data-cms-text="home.heroHeadingLine1" class="block">
         {home.heroHeadingLine1 || "Stop fighting the machine."}
       </span>
@@ -65,6 +66,7 @@ const schema = {
     </h1>
     <p
       data-cms-text="home.heroSub"
+      data-rtt-text="homeHeroSub"
       class="text-xl md:text-2xl text-gray-700 max-w-2xl leading-relaxed mb-10"
     >
       {home.heroSub || "Candid, unfiltered conversations with copywriters, designers, and agency leaders navigating the real impact of AI on craft, commerce, and the creative psyche."}
@@ -96,9 +98,10 @@ const schema = {
   />
 
   <!-- Four Core Themes with Parallax -->
-  <section class="container mx-auto px-6 max-w-5xl py-32 overflow-clip relative z-0">
+  <section data-rtt-pad="homeThemesY containerX" class="container mx-auto px-6 max-w-5xl py-32 overflow-clip relative z-0">
     <h2
       data-cms-text="home.themesHeading"
+      data-rtt-text="homeThemesHeading"
       class="text-4xl font-bold uppercase tracking-tighter mb-16 text-center"
     >
       {home.themesHeading || "The Four Questions We Ask Everyone"}
@@ -106,10 +109,11 @@ const schema = {
     <div class="grid grid-cols-1 md:grid-cols-2 gap-8 parallax-wrapper pb-16">
       {themes.map((theme, idx) => (
         <div
+          data-rtt-pad="homeThemeCardPad"
           class="border border-gray-200 p-10 hover:border-tiger-500 transition-colors bg-white shadow-sm parallax-layer"
           style={`--parallax-offset: ${(idx + 1) * 80}px`}
         >
-          <h3 class="text-2xl font-bold uppercase tracking-tight mb-4">
+          <h3 data-rtt-text="homeThemeCardTitle" class="text-2xl font-bold uppercase tracking-tight mb-4">
             <span data-cms-text={`home.themes.${idx}.title`}>{theme.title}</span>{" "}
             <span data-cms-text={`home.themes.${idx}.subtitle`} class="text-gray-400 font-normal lowercase">
               {theme.subtitle}
@@ -117,6 +121,7 @@ const schema = {
           </h3>
           <p
             data-cms-text={`home.themes.${idx}.description`}
+            data-rtt-text="homeThemeCardBody"
             class="text-gray-700 leading-relaxed text-lg"
           >
             {theme.description}

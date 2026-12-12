@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import siteContent from '../data/site-content.json';
+import { buildDesignCss } from '../utils/designTokens';
 
 export interface Props {
   title?: string;
@@ -46,6 +47,8 @@ const {
 const siteBase = Astro.site || new URL("https://ride-the-tiger.netlify.app");
 const canonicalURL = new URL(Astro.url.pathname, siteBase);
 const siteName = seoConfig.siteName || "Ride The Tiger";
+const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
+const initialDesignCss = buildDesignCss((siteContent as any).design);
 ---
 
 <html lang="en">
@@ -77,14 +80,15 @@ const siteName = seoConfig.siteName || "Ride The Tiger";
     <meta property="twitter:image" content={new URL(image, siteBase)} />
     
     {schema && <script id="rtt-jsonld-schema" type="application/ld+json" set:html={JSON.stringify(schema)} />}
+    <style id="rtt-design-overrides" is:inline set:html={initialDesignCss}></style>
   </head>
-  <body class="min-h-screen flex flex-col">
-    <header class="sticky top-0 z-50 backdrop-blur-md bg-[var(--color-offwhite)]/90 border-b border-gray-200 py-6">
-      <div class="container mx-auto px-6 max-w-5xl flex justify-between items-center">
-        <a href="/" data-cms-text="global.siteTitle" class="text-2xl font-bold tracking-tighter uppercase">
+  <body class:list={["min-h-screen flex flex-col", isAdminPage && "rtt-admin-page"]}>
+    <header data-rtt-pad="headerY" class="sticky top-0 z-50 backdrop-blur-md bg-[var(--color-offwhite)]/90 border-b border-gray-200 py-6">
+      <div data-rtt-pad="containerX" class="container mx-auto px-6 max-w-5xl flex justify-between items-center">
+        <a href="/" data-cms-text="global.siteTitle" data-rtt-text="navBrand" class="text-2xl font-bold tracking-tighter uppercase">
           {globalConfig.siteTitle || "Ride The Tiger"}
         </a>
-        <nav class="flex items-center space-x-6 text-sm font-medium tracking-wide uppercase">
+        <nav data-rtt-text="navLinks" class="flex items-center space-x-6 text-sm font-medium tracking-wide uppercase">
           <a href="/interviews" data-cms-text="global.navInterviewsLabel" class="hover:text-tiger-600 transition-colors">
             {globalConfig.navInterviewsLabel || "Interviews"}
           </a>
@@ -107,13 +111,13 @@ const siteName = seoConfig.siteName || "Ride The Tiger";
       <slot />
     </main>
 
-    <footer class="bg-charcoal text-offwhite py-16 mt-24 border-t-4 border-tiger-500">
-      <div class="container mx-auto px-6 max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-12">
+    <footer data-rtt-pad="footerY" class="bg-charcoal text-offwhite py-16 mt-24 border-t-4 border-tiger-500">
+      <div data-rtt-pad="containerX" class="container mx-auto px-6 max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-12">
         <div>
-          <h3 data-cms-text="global.footerHeading" class="text-3xl font-bold mb-4 font-serif">
+          <h3 data-cms-text="global.footerHeading" data-rtt-text="footerHeading" class="text-3xl font-bold mb-4 font-serif">
             {globalConfig.footerHeading || "Stay on top of the shift."}
           </h3>
-          <p data-cms-text="global.footerBody" class="text-gray-400 max-w-md mb-8 leading-relaxed">
+          <p data-cms-text="global.footerBody" data-rtt-text="footerBody" class="text-gray-400 max-w-md mb-8 leading-relaxed">
             {globalConfig.footerBody || "New peer interviews, candid teardowns, and creative survival strategies delivered straight to your inbox every fortnight."}
           </p>
           <form id="newsletter-subscribe-form" class="flex gap-2" onsubmit="event.preventDefault();">
@@ -153,8 +157,30 @@ const siteName = seoConfig.siteName || "Ride The Tiger";
 
     <!-- Global Live Whole-Site CMS Hydration & Analytics -->
     <script>
+      import { buildDesignCss } from "../utils/designTokens";
+
       const SITE_CONTENT_STORAGE_KEY = "rtt_cms_site_content_v1";
       const AUTH_SESSION_KEY = "rtt_studio_auth_v1";
+
+      function applyDesignTokensToDOM(design: any) {
+        if (!design || typeof design !== "object") return;
+        let styleEl = document.getElementById("rtt-design-overrides") as HTMLStyleElement | null;
+        if (!styleEl) {
+          styleEl = document.createElement("style");
+          styleEl.id = "rtt-design-overrides";
+          document.head.appendChild(styleEl);
+        }
+        styleEl.textContent = buildDesignCss(design);
+      }
+
+      // Live real-time preview bridge when embedded inside /admin Design Studio iframe
+      window.addEventListener("message", (event) => {
+        if (event.origin !== window.location.origin) return;
+        const msg = event.data;
+        if (msg && msg.type === "rtt-preview-design" && msg.design) {
+          applyDesignTokensToDOM(msg.design);
+        }
+      });
 
       function getByPath(obj: any, pathStr: string): any {
         if (!obj || !pathStr) return undefined;
@@ -166,6 +192,11 @@ const siteName = seoConfig.siteName || "Ride The Tiger";
 
       function applySiteContentToDOM(siteContent: any) {
         if (!siteContent || typeof siteContent !== "object") return;
+
+        // 0. Apply responsive typography & padding tokens
+        if (siteContent.design && typeof siteContent.design === "object") {
+          applyDesignTokensToDOM(siteContent.design);
+        }
 
         // 1. Update text elements
         document.querySelectorAll<HTMLElement>("[data-cms-text]").forEach((el) => {
