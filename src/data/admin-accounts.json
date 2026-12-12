@@ -6,5 +6,13 @@
     "salt": "",
     "verified": true,
     "updatedAt": "2026-11-12T00:00:00.000Z"
+  },
+  {
+    "email": "garethbcn@gmail.com",
+    "name": "Gareth Platt",
+    "passwordHash": "",
+    "salt": "",
+    "verified": true,
+    "updatedAt": "2026-12-12T00:00:00.000Z"
   }
 ]

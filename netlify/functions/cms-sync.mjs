@@ -151,14 +151,37 @@ export default async (req, context) => {
         payload.action === "sync-admin-accounts" &&
         Array.isArray(payload.accounts)
       ) {
-        const sanitized = payload.accounts.map((acc) => ({
-          email: String(acc.email || "").trim().toLowerCase(),
-          name: String(acc.name || "Wil Hesketh").trim(),
-          passwordHash: String(acc.passwordHash || ""),
-          salt: String(acc.salt || ""),
-          verified: Boolean(acc.verified),
-          updatedAt: String(acc.updatedAt || new Date().toISOString()),
-        }));
+        const ALLOWED_ADMIN_NAMES = {
+          "wilhesk@gmail.com": "Wil Hesketh",
+          "garethbcn@gmail.com": "Gareth Platt",
+        };
+        const existing =
+          (await store.get("state:admin-accounts", {
+            type: "json",
+            consistency: "strong",
+          })) || [];
+        const byEmail = new Map();
+        for (const acc of Array.isArray(existing) ? existing : []) {
+          const email = String(acc?.email || "").trim().toLowerCase();
+          if (email && ALLOWED_ADMIN_NAMES[email]) {
+            byEmail.set(email, acc);
+          }
+        }
+        for (const acc of payload.accounts) {
+          const email = String(acc?.email || "").trim().toLowerCase();
+          if (!email || !ALLOWED_ADMIN_NAMES[email]) continue;
+          const prev = byEmail.get(email);
+          const hasHash = Boolean(acc?.passwordHash && acc?.salt);
+          byEmail.set(email, {
+            email,
+            name: String(acc.name || ALLOWED_ADMIN_NAMES[email]).trim(),
+            passwordHash: hasHash ? String(acc.passwordHash) : String(prev?.passwordHash || ""),
+            salt: hasHash ? String(acc.salt) : String(prev?.salt || ""),
+            verified: true,
+            updatedAt: String(acc.updatedAt || new Date().toISOString()),
+          });
+        }
+        const sanitized = Array.from(byEmail.values());
         await store.setJSON("state:admin-accounts", sanitized);
         return Response.json({ ok: true, count: sanitized.length });
       }

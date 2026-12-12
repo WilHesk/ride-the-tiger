@@ -97,7 +97,7 @@ const imageChoices = [
   <section class="py-12 md:py-16">
     <div class="container mx-auto px-6 max-w-6xl">
       <!-- =====================================================
-           1. OWNER AUTHENTICATION GATE (wilhesk@gmail.com)
+           1. ADMIN AUTHENTICATION GATE (Wil Hesketh & Gareth Platt)
            ===================================================== -->
       <div
         id="admin-login-panel"
@@ -110,7 +110,7 @@ const imageChoices = [
                 Sign in with Netlify
               </h2>
               <p class="text-xs text-gray-600 m-0 mt-0.5">
-                Linked to owner account <strong class="text-charcoal">wilhesk@gmail.com</strong>
+                Authorized studio accounts only
               </p>
             </div>
             <button
@@ -151,20 +151,20 @@ const imageChoices = [
             Or sign in with Password
           </h3>
           <p class="text-sm text-gray-600 mb-5">
-            Owner sign-in for <strong class="text-charcoal">wilhesk@gmail.com</strong> (works with Google Password Manager).
+            Sign in with your authorized email address (works with Google Password Manager).
           </p>
 
           <form id="admin-login-form" method="POST" action="/admin" class="space-y-5">
             <div>
               <label for="email" class="block text-xs font-bold uppercase tracking-wider text-charcoal mb-1">
-                Owner Email Address
+                Admin Email Address
               </label>
               <input
                 id="email"
                 name="email"
                 type="email"
                 required
-                value="wilhesk@gmail.com"
+                placeholder="Enter your authorized email address"
                 autocomplete="username"
                 class="w-full px-4 py-2.5 border border-gray-400 bg-gray-50 text-charcoal"
               />
@@ -229,22 +229,22 @@ const imageChoices = [
             Choose Studio Password
           </h3>
           <p class="text-sm text-gray-600 mb-5">
-            Choose a password (at least 8 characters) for <strong class="text-charcoal">wilhesk@gmail.com</strong>.
+            Enter your authorized email and choose a password (at least 8 characters). Your browser / Google Password Manager can save it automatically.
           </p>
 
           <form id="admin-signup-form" method="POST" action="/admin" class="space-y-5">
             <div>
               <label for="signup-email" class="block text-xs font-bold uppercase tracking-wider text-charcoal mb-1">
-                Owner Email
+                Admin Email Address
               </label>
               <input
                 id="signup-email"
                 name="email"
                 type="email"
-                readonly
-                value="wilhesk@gmail.com"
+                required
+                placeholder="Enter your authorized email address"
                 autocomplete="username"
-                class="w-full px-4 py-2.5 border border-gray-300 bg-gray-200 text-charcoal"
+                class="w-full px-4 py-2.5 border border-gray-400 bg-gray-50 text-charcoal"
               />
             </div>
 
@@ -1201,8 +1201,22 @@ const imageChoices = [
     const SITE_CONTENT_KEY = "rtt_cms_site_content_v1";
     const ACCOUNTS_STORAGE_KEY = "rtt_studio_accounts_v1";
     const AUTH_KEY = "rtt_studio_auth_v1";
-    const OWNER_EMAIL = "wilhesk@gmail.com";
-    const OWNER_NAME = "Wil Hesketh";
+    const ALLOWED_ADMINS: Record<string, string> = {
+      "wilhesk@gmail.com": "Wil Hesketh",
+      "garethbcn@gmail.com": "Gareth Platt",
+    };
+
+    function isAllowedAdminEmail(email: string): boolean {
+      return Object.prototype.hasOwnProperty.call(
+        ALLOWED_ADMINS,
+        String(email || "").trim().toLowerCase()
+      );
+    }
+
+    function getAdminNameForEmail(email: string): string {
+      const normalized = String(email || "").trim().toLowerCase();
+      return ALLOWED_ADMINS[normalized] || "Studio Admin";
+    }
 
     const globalToast = document.getElementById("global-studio-toast");
     function showToast(msg: string) {
@@ -1352,33 +1366,98 @@ const imageChoices = [
       return sha256Hex(`${salt}:${password}:ride-the-tiger-v1`);
     }
 
+    function mergeAdminAccountsLists(primary: any[], secondary: any[]): any[] {
+      const map = new Map<string, any>();
+      const seedList = Array.isArray(seedData.adminAccounts) ? seedData.adminAccounts : [];
+
+      for (const list of [seedList, secondary, primary]) {
+        if (!Array.isArray(list)) continue;
+        for (const acc of list) {
+          const email = String(acc?.email || "").trim().toLowerCase();
+          if (!email || !isAllowedAdminEmail(email)) continue;
+          const prev = map.get(email);
+          const hasNewHash = Boolean(acc?.passwordHash && acc?.salt);
+          if (!prev || hasNewHash) {
+            map.set(email, {
+              email,
+              name: acc?.name || getAdminNameForEmail(email),
+              passwordHash: hasNewHash ? acc.passwordHash : (prev?.passwordHash || ""),
+              salt: hasNewHash ? acc.salt : (prev?.salt || ""),
+              verified: true,
+              updatedAt: acc?.updatedAt || prev?.updatedAt || new Date().toISOString(),
+            });
+          }
+        }
+      }
+
+      // Ensure every allowed admin always exists in the list
+      for (const [email, name] of Object.entries(ALLOWED_ADMINS)) {
+        if (!map.has(email)) {
+          map.set(email, {
+            email,
+            name,
+            passwordHash: "",
+            salt: "",
+            verified: true,
+            updatedAt: new Date().toISOString(),
+          });
+        }
+      }
+
+      return Array.from(map.values());
+    }
+
     function loadAdminAccounts(): any[] {
+      let stored: any[] = [];
       try {
         const raw = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed;
+          if (Array.isArray(parsed)) stored = parsed;
         }
       } catch {
         // ignore
       }
-      return Array.isArray(seedData.adminAccounts) ? seedData.adminAccounts : [];
+      return mergeAdminAccountsLists(stored, []);
     }
 
     async function saveAdminAccounts(accounts: any[]) {
-      localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(accounts));
+      const merged = mergeAdminAccountsLists(accounts, loadAdminAccounts());
+      localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(merged));
       try {
         await fetch("/__cms-sync", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             action: "sync-admin-accounts",
-            accounts,
+            accounts: merged,
           }),
         });
       } catch {
         // ignore
       }
+    }
+
+    async function upsertAdminAccount(updatedAccount: any) {
+      // Pull latest cloud accounts first so setting one admin's password never overwrites the other's
+      let cloudAccounts: any[] = [];
+      try {
+        const res = await fetch("/__cms-sync", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json?.adminAccounts)) {
+            cloudAccounts = json.adminAccounts;
+          }
+        }
+      } catch {
+        // ignore
+      }
+      const existing = mergeAdminAccountsLists(cloudAccounts, loadAdminAccounts());
+      const next = existing.filter(
+        (a) => String(a.email || "").toLowerCase() !== String(updatedAccount.email || "").toLowerCase()
+      );
+      next.push(updatedAccount);
+      await saveAdminAccounts(next);
     }
 
     function getAuthUser(): { name: string; email: string } | null {
@@ -1391,11 +1470,12 @@ const imageChoices = [
     }
 
     function completeSignInSession(email: string, name: string) {
+      const normalizedEmail = email.toLowerCase().trim();
       sessionStorage.setItem(
         AUTH_KEY,
         JSON.stringify({
-          name: name || OWNER_NAME,
-          email: email.toLowerCase().trim(),
+          name: name || getAdminNameForEmail(normalizedEmail),
+          email: normalizedEmail,
           time: Date.now(),
         })
       );
@@ -1433,14 +1513,18 @@ const imageChoices = [
       btn.textContent = show ? "Hide password" : "Show password";
     });
 
-    document.getElementById("open-signup-view-btn")?.addEventListener("click", () => {
+    function openSignupWithCurrentEmail() {
+      const loginEmailEl = document.getElementById("email") as HTMLInputElement | null;
+      const signupEmailEl = document.getElementById("signup-email") as HTMLInputElement | null;
+      if (loginEmailEl && signupEmailEl && loginEmailEl.value.trim()) {
+        signupEmailEl.value = loginEmailEl.value.trim();
+      }
       if (viewSignin) viewSignin.hidden = true;
       if (viewSignup) viewSignup.hidden = false;
-    });
-    document.getElementById("open-forgot-password-btn")?.addEventListener("click", () => {
-      if (viewSignin) viewSignin.hidden = true;
-      if (viewSignup) viewSignup.hidden = false;
-    });
+    }
+
+    document.getElementById("open-signup-view-btn")?.addEventListener("click", openSignupWithCurrentEmail);
+    document.getElementById("open-forgot-password-btn")?.addEventListener("click", openSignupWithCurrentEmail);
     document.getElementById("back-to-signin-btn")?.addEventListener("click", () => {
       if (viewSignin) viewSignin.hidden = false;
       if (viewSignup) viewSignup.hidden = true;
@@ -1478,7 +1562,14 @@ const imageChoices = [
           return;
         }
         const netlifyUser = await res.json();
-        completeSignInSession(netlifyUser.email || OWNER_EMAIL, netlifyUser.full_name || OWNER_NAME);
+        const verifiedEmail = String(netlifyUser.email || "").trim().toLowerCase();
+        if (!isAllowedAdminEmail(verifiedEmail)) {
+          if (netlifyAuthStatus) {
+            netlifyAuthStatus.textContent = "That Netlify account is not on the authorized admin list.";
+          }
+          return;
+        }
+        completeSignInSession(verifiedEmail, netlifyUser.full_name || getAdminNameForEmail(verifiedEmail));
       } catch {
         if (netlifyAuthStatus) netlifyAuthStatus.textContent = "Could not verify with api.netlify.com.";
       }
@@ -1491,31 +1582,47 @@ const imageChoices = [
       const email = String(data.get("email") || "").trim().toLowerCase();
       const password = String(data.get("password") || "");
 
-      if (email !== OWNER_EMAIL) {
-        if (loginErrorMsg) loginErrorMsg.textContent = `Access restricted to ${OWNER_EMAIL}.`;
+      if (!isAllowedAdminEmail(email)) {
+        if (loginErrorMsg) loginErrorMsg.textContent = "Access is restricted to authorized studio accounts.";
         return;
       }
 
-      const accounts = loadAdminAccounts();
-      let account = accounts.find((a) => String(a.email || "").toLowerCase() === OWNER_EMAIL);
+      const adminName = getAdminNameForEmail(email);
+
+      // Refresh from server first so a password set on another device works immediately
+      let cloudAccounts: any[] = [];
+      try {
+        const res = await fetch("/__cms-sync", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json?.adminAccounts)) {
+            cloudAccounts = json.adminAccounts;
+          }
+        }
+      } catch {
+        // ignore
+      }
+
+      const accounts = mergeAdminAccountsLists(cloudAccounts, loadAdminAccounts());
+      let account = accounts.find((a) => String(a.email || "").toLowerCase() === email);
 
       if (!account || !account.passwordHash) {
         if (password.length < 8) {
-          if (loginErrorMsg) loginErrorMsg.textContent = "Please choose a password of at least 8 characters.";
+          if (loginErrorMsg) loginErrorMsg.textContent = "First-time sign-in: please choose a password of at least 8 characters.";
           return;
         }
         const salt = generateSaltHex(16);
         const passwordHash = await hashPasswordWithSalt(password, salt);
         account = {
-          email: OWNER_EMAIL,
-          name: OWNER_NAME,
+          email,
+          name: adminName,
           passwordHash,
           salt,
           verified: true,
           updatedAt: new Date().toISOString(),
         };
-        await saveAdminAccounts([account]);
-        completeSignInSession(OWNER_EMAIL, OWNER_NAME);
+        await upsertAdminAccount(account);
+        completeSignInSession(email, adminName);
         return;
       }
 
@@ -1526,31 +1633,38 @@ const imageChoices = [
         }
         return;
       }
-      completeSignInSession(OWNER_EMAIL, OWNER_NAME);
+      completeSignInSession(email, account.name || adminName);
     });
 
     signupForm?.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (signupErrorMsg) signupErrorMsg.textContent = "";
       const data = new FormData(signupForm);
+      const email = String(data.get("email") || "").trim().toLowerCase();
       const newPassword = String(data.get("new-password") || "");
+
+      if (!isAllowedAdminEmail(email)) {
+        if (signupErrorMsg) signupErrorMsg.textContent = "Access is restricted to authorized studio accounts.";
+        return;
+      }
+
       if (newPassword.length < 8) {
         if (signupErrorMsg) signupErrorMsg.textContent = "Password must be at least 8 characters.";
         return;
       }
+
+      const adminName = getAdminNameForEmail(email);
       const salt = generateSaltHex(16);
       const passwordHash = await hashPasswordWithSalt(newPassword, salt);
-      await saveAdminAccounts([
-        {
-          email: OWNER_EMAIL,
-          name: OWNER_NAME,
-          passwordHash,
-          salt,
-          verified: true,
-          updatedAt: new Date().toISOString(),
-        },
-      ]);
-      completeSignInSession(OWNER_EMAIL, OWNER_NAME);
+      await upsertAdminAccount({
+        email,
+        name: adminName,
+        passwordHash,
+        salt,
+        verified: true,
+        updatedAt: new Date().toISOString(),
+      });
+      completeSignInSession(email, adminName);
     });
 
     logoutBtn?.addEventListener("click", () => {
@@ -3073,6 +3187,11 @@ const imageChoices = [
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ action: "sync-interviews", items: interviewsList }),
           }).catch(() => {});
+        }
+
+        if (Array.isArray(cloud.adminAccounts) && cloud.adminAccounts.length > 0) {
+          const mergedAccounts = mergeAdminAccountsLists(cloud.adminAccounts, loadAdminAccounts());
+          localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(mergedAccounts));
         }
 
         if (cloud.siteContent && typeof cloud.siteContent === "object") {
