@@ -1037,8 +1037,8 @@ const imageChoices = [
                     data-page-section="seo"
                     class="page-sec-btn w-full text-left p-3.5 border border-gray-300 bg-white text-charcoal font-bold uppercase tracking-wider text-xs cursor-pointer flex items-center justify-between"
                   >
-                    <span>SEO, AEO &amp; Social Sharing</span>
-                    <span>Meta, OG &amp; llms.txt</span>
+                    <span>Social Sharing &amp; SEO</span>
+                    <span>WhatsApp, FB &amp; Meta</span>
                   </button>
                 </li>
                 <li>
@@ -3002,11 +3002,135 @@ const imageChoices = [
         `;
       } else if (activePageSection === "seo") {
         const s = currentSiteContent.seo || {};
+        const shareImgVal = s.shareImage || "/headshots/Joe Emery.webp";
+        const shareTitleVal = s.shareTitle || s.homeTitle || "Ride The Tiger — Creative Survival in the Age of AI";
+        const shareDescVal = s.shareDescription || s.homeDescription || "";
+        const shareAltVal = s.shareImageAlt || shareTitleVal;
+
+        const existingImgOptions = [
+          ...(Array.isArray(seedData.imageChoices) ? seedData.imageChoices : []),
+          ...interviewsList
+            .filter((i) => i && i.coverImage)
+            .map((i) => ({
+              label: `${i.interviewee || i.slug} (Article Hero)`,
+              src: i.coverImage,
+            })),
+        ];
+        const uniqueImgMap = new Map<string, string>();
+        for (const opt of existingImgOptions) {
+          if (opt?.src && !uniqueImgMap.has(opt.src)) {
+            uniqueImgMap.set(opt.src, opt.label || opt.src);
+          }
+        }
+        const shareImgOptionsHtml = Array.from(uniqueImgMap.entries())
+          .map(
+            ([src, label]) =>
+              `<option value="${escapeHtml(src)}" ${src === shareImgVal ? "selected" : ""}>${escapeHtml(label)}</option>`
+          )
+          .join("");
+
         fieldsContainer.innerHTML = `
-          <div class="space-y-4">
+          <!-- 1. SOCIAL SHARING CARD (WHATSAPP, FACEBOOK, LINKEDIN, X) -->
+          <div class="p-5 bg-gray-50 border-2 border-charcoal space-y-5">
+            <div class="border-b border-gray-300 pb-3">
+              <h3 class="text-lg font-black uppercase tracking-tight text-charcoal m-0">
+                1. Social Sharing Card (WhatsApp, Facebook, LinkedIn &amp; X)
+              </h3>
+              <p class="text-xs text-gray-600 m-0 mt-1">
+                Choose the image and text displayed when someone shares the homepage or general site link. Individual interview articles automatically use their <strong>carousel hero image, interviewee name, and article headline</strong>.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+              <!-- Live WhatsApp / Facebook Link Preview -->
+              <div class="md:col-span-5 space-y-2">
+                <p class="text-[11px] font-black uppercase tracking-widest text-gray-500 m-0">
+                  Live Link Preview (WhatsApp / Facebook)
+                </p>
+                <div class="bg-white border border-gray-300 shadow-md overflow-hidden rounded-sm">
+                  <div class="w-full bg-gray-200 overflow-hidden" style="aspect-ratio: 1200 / 628;">
+                    <img
+                      id="seo-share-preview-img"
+                      src="${escapeHtml(shareImgVal)}"
+                      alt="${escapeHtml(shareAltVal)}"
+                      class="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div class="p-3 bg-[#f0f2f5] border-t border-gray-200 space-y-1">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-gray-500 m-0">
+                      ride-the-tiger.netlify.app
+                    </p>
+                    <p id="seo-share-preview-title" class="text-sm font-bold text-charcoal leading-snug m-0 line-clamp-2">
+                      ${escapeHtml(shareTitleVal)}
+                    </p>
+                    <p id="seo-share-preview-desc" class="text-xs text-gray-600 leading-snug m-0 line-clamp-2">
+                      ${escapeHtml(shareDescVal)}
+                    </p>
+                  </div>
+                </div>
+                <p class="text-[11px] text-gray-500 m-0">
+                  Best size: <strong>1200&times;628 px</strong> JPG, PNG, or WebP (avoid SVG for WhatsApp/Facebook).
+                </p>
+              </div>
+
+              <!-- Controls -->
+              <div class="md:col-span-7 space-y-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <label
+                    for="seo-share-img-upload"
+                    class="bg-tiger-500 hover:bg-tiger-600 text-charcoal font-bold px-3.5 py-2 text-xs uppercase tracking-wider cursor-pointer transition-colors"
+                  >
+                    Upload Share Image (JPG / PNG / WebP)
+                  </label>
+                  <input
+                    id="seo-share-img-upload"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    class="hidden"
+                  />
+                </div>
+
+                <div>
+                  <label for="seo-share-img-select" class="block text-xs font-bold uppercase tracking-wider text-charcoal mb-1">
+                    Or Pick an Existing Site Image
+                  </label>
+                  <select
+                    id="seo-share-img-select"
+                    class="w-full px-3 py-2 border border-gray-400 bg-white text-charcoal text-xs"
+                  >
+                    <option value="">— Select existing image —</option>
+                    ${shareImgOptionsHtml}
+                  </select>
+                </div>
+
+                <div>
+                  <label for="seo.shareImage" class="block text-xs font-bold uppercase tracking-wider text-charcoal mb-1">
+                    Share Image URL / Path
+                  </label>
+                  <input
+                    id="seo.shareImage"
+                    data-site-field="seo.shareImage"
+                    type="text"
+                    value="${escapeHtml(shareImgVal)}"
+                    class="w-full px-3 py-1.5 border border-gray-400 bg-white text-charcoal text-xs font-mono"
+                  />
+                </div>
+
+                ${renderTextField("seo.shareImageAlt", "Share Image Alt Text", shareAltVal)}
+                ${renderTextField("seo.shareTitle", "Homepage / General Share Title", shareTitleVal)}
+                ${renderTextField("seo.shareDescription", "Homepage / General Share Description", shareDescVal, 3)}
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. SEARCH ENGINE & AI SEARCH (SEO / AEO) -->
+          <div class="space-y-4 pt-4">
+            <h3 class="text-base font-black uppercase border-b border-gray-200 pb-2">
+              2. Search Engine &amp; AI Search (SEO / llms.txt)
+            </h3>
             ${renderTextField("seo.siteName", "Site Name", s.siteName)}
-            ${renderTextField("seo.homeTitle", "Home Page Title Tag", s.homeTitle)}
-            ${renderTextField("seo.homeDescription", "Home Meta Description", s.homeDescription, 2)}
+            ${renderTextField("seo.homeTitle", "Home Page Browser Title Tag", s.homeTitle)}
+            ${renderTextField("seo.homeDescription", "Home Search Meta Description", s.homeDescription, 2)}
             ${renderTextField("seo.interviewsTitle", "Interviews Page Title Tag", s.interviewsTitle)}
             ${renderTextField("seo.interviewsDescription", "Interviews Meta Description", s.interviewsDescription, 2)}
             ${renderTextField("seo.aboutTitle", "About Page Title Tag", s.aboutTitle)}
@@ -3016,6 +3140,42 @@ const imageChoices = [
             ${renderTextField("seo.aeoDetail", "AI Search (llms.txt) Detailed Description", s.aeoDetail, 3)}
           </div>
         `;
+
+        // Wire live preview & share image upload/picker
+        const previewImg = document.getElementById("seo-share-preview-img") as HTMLImageElement | null;
+        const previewTitle = document.getElementById("seo-share-preview-title");
+        const previewDesc = document.getElementById("seo-share-preview-desc");
+        const imgUrlInput = document.getElementById("seo.shareImage") as HTMLInputElement | null;
+        const imgSelect = document.getElementById("seo-share-img-select") as HTMLSelectElement | null;
+        const imgUpload = document.getElementById("seo-share-img-upload") as HTMLInputElement | null;
+        const titleField = document.getElementById("seo.shareTitle") as HTMLInputElement | null;
+        const descField = document.getElementById("seo.shareDescription") as HTMLTextAreaElement | null;
+
+        imgUrlInput?.addEventListener("input", () => {
+          if (previewImg && imgUrlInput.value.trim()) {
+            previewImg.src = imgUrlInput.value.trim();
+          }
+        });
+        imgSelect?.addEventListener("change", () => {
+          if (!imgSelect.value) return;
+          if (imgUrlInput) imgUrlInput.value = imgSelect.value;
+          if (previewImg) previewImg.src = imgSelect.value;
+        });
+        imgUpload?.addEventListener("change", async () => {
+          const file = imgUpload.files?.[0];
+          if (!file) return;
+          showToast(`Uploading share image ${file.name}...`);
+          const url = await uploadFileToServer(file);
+          if (imgUrlInput) imgUrlInput.value = url;
+          if (previewImg) previewImg.src = url;
+          showToast(`Uploaded share image! Click "Save Page Text & SEO" to publish.`);
+        });
+        titleField?.addEventListener("input", () => {
+          if (previewTitle) previewTitle.textContent = titleField.value || "Ride The Tiger";
+        });
+        descField?.addEventListener("input", () => {
+          if (previewDesc) previewDesc.textContent = descField.value || "";
+        });
       } else if (activePageSection === "global") {
         const g = currentSiteContent.global || {};
         fieldsContainer.innerHTML = `

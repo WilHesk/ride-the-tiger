@@ -6,7 +6,10 @@ import { buildDesignCss } from '../utils/designTokens';
 export interface Props {
   title?: string;
   description?: string;
+  ogTitle?: string;
+  ogDescription?: string;
   image?: string;
+  imageAlt?: string;
   type?: "website" | "article";
   keywords?: string[];
   publishedTime?: Date;
@@ -37,15 +40,32 @@ const defaultKeywords = (seoConfig.keywords || "creativity, AI, copywriting, des
 const { 
   title = pageTitleByPath[pathname] || seoConfig.shareTitle || "Ride The Tiger", 
   description = pageDescByPath[pathname] || seoConfig.shareDescription || "An Editorial Series on Creative Survival",
-  image = seoConfig.shareImage || "/favicon.svg",
+  ogTitle,
+  ogDescription,
+  image = seoConfig.shareImage || "/headshots/Joe Emery.webp",
+  imageAlt,
   type = "website",
   keywords = defaultKeywords,
   publishedTime,
   schema
 } = Astro.props;
 
+const resolvedOgTitle =
+  ogTitle ||
+  (pathname === "/" && seoConfig.shareTitle) ||
+  seoConfig.shareTitle ||
+  title;
+const resolvedOgDescription =
+  ogDescription ||
+  (pathname === "/" && seoConfig.shareDescription) ||
+  seoConfig.shareDescription ||
+  description;
+const resolvedImageAlt =
+  imageAlt || seoConfig.shareImageAlt || resolvedOgTitle;
+
 const siteBase = Astro.site || new URL("https://ride-the-tiger.netlify.app");
 const canonicalURL = new URL(Astro.url.pathname, siteBase);
+const resolvedImageURL = new URL(image, siteBase);
 const siteName = seoConfig.siteName || "Ride The Tiger";
 const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
 const initialDesignCss = buildDesignCss((siteContent as any).design);
@@ -65,21 +85,25 @@ const initialDesignCss = buildDesignCss((siteContent as any).design);
     <meta name="keywords" content={keywords.join(', ')} />
     <link rel="canonical" href={canonicalURL} />
 
-    <!-- Open Graph / Facebook -->
+    <!-- Open Graph / Facebook / WhatsApp / LinkedIn -->
     <meta property="og:type" content={type} />
     <meta property="og:url" content={canonicalURL} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:image" content={new URL(image, siteBase)} />
+    <meta property="og:title" content={resolvedOgTitle} />
+    <meta property="og:description" content={resolvedOgDescription} />
+    <meta property="og:image" content={resolvedImageURL} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="628" />
+    <meta property="og:image:alt" content={resolvedImageAlt} />
     <meta property="og:site_name" content={siteName} />
     {publishedTime && <meta property="article:published_time" content={publishedTime.toISOString()} />}
 
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content={canonicalURL} />
-    <meta property="twitter:title" content={title} />
-    <meta property="twitter:description" content={description} />
-    <meta property="twitter:image" content={new URL(image, siteBase)} />
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content={canonicalURL} />
+    <meta name="twitter:title" content={resolvedOgTitle} />
+    <meta name="twitter:description" content={resolvedOgDescription} />
+    <meta name="twitter:image" content={resolvedImageURL} />
+    <meta name="twitter:image:alt" content={resolvedImageAlt} />
     
     {schema && <script id="rtt-jsonld-schema" type="application/ld+json" set:html={JSON.stringify(schema)} />}
     <style id="rtt-design-overrides" is:inline set:html={initialDesignCss}></style>

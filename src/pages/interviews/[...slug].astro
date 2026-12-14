@@ -31,6 +31,14 @@ const relatedInterviews = allInterviews
 let rawDesc = interview.data.excerpt || interview.data.quote || "";
 let seoDescription = rawDesc.length > 155 ? rawDesc.substring(0, 152) + '...' : rawDesc;
 
+const roleLine = [interview.data.role, interview.data.company].filter(Boolean).join(" · ");
+const rawShareDesc = roleLine && rawDesc ? `${roleLine} — ${rawDesc}` : rawDesc || roleLine;
+const articleShareDescription =
+  rawShareDesc.length > 160 ? rawShareDesc.substring(0, 157) + "..." : rawShareDesc;
+const articleShareTitle = `${interview.data.interviewee} — ${interview.data.title}`;
+const articleShareAlt =
+  interview.data.coverImageAlt || `Cover image for ${interview.data.interviewee}`;
+
 const schema = {
   "@context": "https://schema.org",
   "@graph": [
@@ -83,7 +91,10 @@ const schema = {
 <Layout 
   title={`${interview.data.title} | Ride The Tiger`}
   description={seoDescription}
+  ogTitle={articleShareTitle}
+  ogDescription={articleShareDescription}
   image={imagePath}
+  imageAlt={articleShareAlt}
   type="article"
   keywords={interview.data.tags}
   publishedTime={interview.data.date}

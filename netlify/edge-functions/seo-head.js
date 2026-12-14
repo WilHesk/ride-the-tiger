@@ -105,7 +105,10 @@ export default async (request, context) => {
   const seo = siteContent?.seo || {};
   let pageTitle = "";
   let pageDesc = "";
+  let ogTitle = "";
+  let ogDesc = "";
   let shareImg = seo.shareImage || "/headshots/Joe Emery.webp";
+  let shareImgAlt = seo.shareImageAlt || seo.shareTitle || "Ride The Tiger";
   let keywords = seo.keywords || "";
   let customSchema = null;
 
@@ -117,9 +120,25 @@ export default async (request, context) => {
       const rawDesc = match.excerpt || match.quote || "";
       pageDesc =
         rawDesc.length > 155 ? rawDesc.substring(0, 152) + "..." : rawDesc;
+
+      // Match carousel card presentation when sharing individual articles
+      ogTitle = match.interviewee
+        ? `${match.interviewee} — ${match.title}`
+        : match.title;
+      const roleLine = [match.role, match.company].filter(Boolean).join(" · ");
+      const rawShareDesc =
+        roleLine && rawDesc ? `${roleLine} — ${rawDesc}` : rawDesc || roleLine;
+      ogDesc =
+        rawShareDesc.length > 160
+          ? rawShareDesc.substring(0, 157) + "..."
+          : rawShareDesc;
+
       shareImg =
         match.coverImage ||
         (match.interviewee ? `/headshots/${match.interviewee}.webp` : shareImg);
+      shareImgAlt =
+        match.coverImageAlt || `Cover image for ${match.interviewee || match.title}`;
+
       if (Array.isArray(match.tags) && match.tags.length > 0) {
         keywords = match.tags.join(", ");
       }
@@ -185,6 +204,8 @@ export default async (request, context) => {
     };
     pageTitle = pageTitles[cleanPath] || "";
     pageDesc = pageDescs[cleanPath] || "";
+    ogTitle = seo.shareTitle || pageTitle;
+    ogDesc = seo.shareDescription || pageDesc;
   }
 
   let html = await response.text();
@@ -208,14 +229,25 @@ export default async (request, context) => {
     }
   };
 
+  const canonicalHref = new URL(cleanPath, url.origin).href;
+  replaceMeta("property", "og:url", canonicalHref);
+  replaceMeta("name", "twitter:url", canonicalHref);
+  replaceMeta("property", "twitter:url", canonicalHref);
+
   if (pageDesc) {
     replaceMeta("name", "description", pageDesc);
-    replaceMeta("property", "og:description", pageDesc);
-    replaceMeta("property", "twitter:description", pageDesc);
   }
-  if (pageTitle) {
-    replaceMeta("property", "og:title", pageTitle);
-    replaceMeta("property", "twitter:title", pageTitle);
+  if (ogDesc || pageDesc) {
+    const finalOgDesc = ogDesc || pageDesc;
+    replaceMeta("property", "og:description", finalOgDesc);
+    replaceMeta("name", "twitter:description", finalOgDesc);
+    replaceMeta("property", "twitter:description", finalOgDesc);
+  }
+  if (ogTitle || pageTitle) {
+    const finalOgTitle = ogTitle || pageTitle;
+    replaceMeta("property", "og:title", finalOgTitle);
+    replaceMeta("name", "twitter:title", finalOgTitle);
+    replaceMeta("property", "twitter:title", finalOgTitle);
   }
   if (keywords) {
     replaceMeta("name", "keywords", keywords);
@@ -223,7 +255,12 @@ export default async (request, context) => {
   if (shareImg) {
     const absShareImg = new URL(shareImg, url.origin).href;
     replaceMeta("property", "og:image", absShareImg);
+    replaceMeta("name", "twitter:image", absShareImg);
     replaceMeta("property", "twitter:image", absShareImg);
+  }
+  if (shareImgAlt) {
+    replaceMeta("property", "og:image:alt", shareImgAlt);
+    replaceMeta("name", "twitter:image:alt", shareImgAlt);
   }
 
   if (customSchema) {
