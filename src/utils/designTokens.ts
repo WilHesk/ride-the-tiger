@@ -84,14 +84,24 @@ export const TYPOGRAPHY_TOKENS: TokenDefinition[] = [
     defaults: { mobile: 24, tablet: 30, desktop: 32 },
   },
   {
-    key: "carouselSlideTitle",
-    label: "Carousel Slide Headline",
+    key: "carouselSlideName",
+    label: "Carousel Interviewee Name",
     group: "Home Carousel",
     pageHint: "/",
-    min: 16,
-    max: 56,
+    min: 18,
+    max: 64,
     step: 1,
-    defaults: { mobile: 20, tablet: 30, desktop: 36 },
+    defaults: { mobile: 26, tablet: 34, desktop: 40 },
+  },
+  {
+    key: "carouselSlideTitle",
+    label: "Carousel Article Headline",
+    group: "Home Carousel",
+    pageHint: "/",
+    min: 14,
+    max: 44,
+    step: 1,
+    defaults: { mobile: 18, tablet: 22, desktop: 24 },
   },
   {
     key: "homeThemesHeading",
@@ -467,6 +477,7 @@ body:not(.rtt-admin-page) [data-rtt-text="homeBadge"] { font-size: var(--rtt-fs-
 body:not(.rtt-admin-page) [data-rtt-text="homeHeroH1"] { font-size: var(--rtt-fs-homeHeroH1) !important; }
 body:not(.rtt-admin-page) [data-rtt-text="homeHeroSub"] { font-size: var(--rtt-fs-homeHeroSub) !important; }
 body:not(.rtt-admin-page) [data-rtt-text="carouselHeading"] { font-size: var(--rtt-fs-carouselHeading) !important; }
+body:not(.rtt-admin-page) [data-rtt-text="carouselSlideName"] { font-size: var(--rtt-fs-carouselSlideName) !important; }
 body:not(.rtt-admin-page) [data-rtt-text="carouselSlideTitle"] { font-size: var(--rtt-fs-carouselSlideTitle) !important; }
 body:not(.rtt-admin-page) [data-rtt-text="homeThemesHeading"] { font-size: var(--rtt-fs-homeThemesHeading) !important; }
 body:not(.rtt-admin-page) [data-rtt-text="homeThemeCardTitle"] { font-size: var(--rtt-fs-homeThemeCardTitle) !important; }

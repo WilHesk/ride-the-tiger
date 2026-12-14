@@ -66,8 +66,6 @@ export default function HeroImageCarousel({
   const [transitionKey, setTransitionKey] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
 
-  const [isHoverPaused, setIsHoverPaused] = useState(false);
-  const [userPaused, setUserPaused] = useState(false);
   const [progress, setProgress] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
 
@@ -196,7 +194,7 @@ export default function HeroImageCarousel({
     };
   }, []);
 
-  // Hold timer: pauses smoothly on hover/focus/manual pause & while animating
+  // Hold timer: pauses only during the slide transition itself (does not pause on hover)
   useEffect(() => {
     if (total <= 1 || reducedMotion) {
       setProgress(0);
@@ -212,7 +210,7 @@ export default function HeroImageCarousel({
       const dt = Math.min(now - lastTick, 100);
       lastTick = now;
 
-      if (!isHoverPaused && !userPaused && !isTransitioning) {
+      if (!isTransitioning) {
         elapsedMsRef.current += dt;
         const pct = Math.min(100, (elapsedMsRef.current / holdMs) * 100);
         setProgress(pct);
@@ -232,15 +230,7 @@ export default function HeroImageCarousel({
     return () => {
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
-  }, [
-    total,
-    holdSeconds,
-    isHoverPaused,
-    userPaused,
-    isTransitioning,
-    reducedMotion,
-    handleNext,
-  ]);
+  }, [total, holdSeconds, isTransitioning, reducedMotion, handleNext]);
 
   if (total === 0) return null;
 
@@ -249,7 +239,7 @@ export default function HeroImageCarousel({
 
   const renderSlide = (
     item: CarouselInterview,
-    roleClass: string,
+    positionClass: string,
     key: string,
     isInteractive: boolean
   ) => (
@@ -258,41 +248,46 @@ export default function HeroImageCarousel({
       href={`/interviews/${item.slug}`}
       tabIndex={isInteractive ? 0 : -1}
       aria-hidden={!isInteractive || undefined}
-      className={`group block absolute inset-0 w-full h-full overflow-hidden focus:outline-none focus:ring-2 focus:ring-inset focus:ring-tiger-500 ${roleClass}`}
+      className={`group block w-full bg-[#1a202b] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-tiger-500 ${positionClass}`}
     >
-      <img
-        src={item.coverImage}
-        alt={isInteractive ? item.coverImageAlt : ''}
-        className="w-full h-full object-cover group-hover:scale-105 group-hover:brightness-110 transition-all duration-700"
-        loading="eager"
-        width={1200}
-        height={628}
-      />
+      {/* Pure, unshaded 1200x628 hero image — only the Read Interview pill sits at top-right */}
+      <div
+        className="relative w-full overflow-hidden bg-black"
+        style={{ aspectRatio: '1200 / 628' }}
+      >
+        <img
+          src={item.coverImage}
+          alt={isInteractive ? item.coverImageAlt : ''}
+          className="w-full h-full object-cover group-hover:scale-105 group-hover:brightness-105 transition-all duration-700"
+          loading="eager"
+          width={1200}
+          height={628}
+        />
 
-      {/* Gradient scrim for crisp overlay text legibility */}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#141921]/95 via-[#141921]/35 to-transparent pointer-events-none" />
-
-      {/* Floating top-right CTA badge */}
-      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10">
-        <span className="inline-flex items-center gap-2 bg-tiger-500 group-hover:bg-offwhite text-charcoal text-xs font-black uppercase tracking-widest px-4 py-2 shadow-xl transition-colors duration-200">
-          Read Interview
-          <span
-            aria-hidden="true"
-            className="inline-block transition-transform duration-200 group-hover:translate-x-0.5"
-          >
-            &rarr;
+        <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10">
+          <span className="inline-flex items-center gap-2 bg-tiger-500 group-hover:bg-offwhite text-charcoal text-xs font-black uppercase tracking-widest px-4 py-2 shadow-xl transition-colors duration-200">
+            Read Interview
+            <span
+              aria-hidden="true"
+              className="inline-block transition-transform duration-200 group-hover:translate-x-0.5"
+            >
+              &rarr;
+            </span>
           </span>
-        </span>
+        </div>
       </div>
 
-      {/* Bottom overlayed interview metadata & title */}
-      <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 lg:p-10 z-10 flex flex-col justify-end">
-        <div className="flex flex-wrap items-center gap-2 mb-2">
-          <span className="bg-charcoal/85 border border-tiger-500/60 text-tiger-500 text-xs font-black uppercase tracking-widest px-2.5 py-0.5">
+      {/* Editorial caption panel completely below the photo — nothing covers the image */}
+      <div className="p-5 sm:p-7 lg:p-8 border-t-2 border-tiger-500 bg-[#1a202b] min-h-[124px] sm:min-h-[144px] flex flex-col justify-center">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-2">
+          <span
+            data-rtt-text="carouselSlideName"
+            className="text-2xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight leading-none text-tiger-500"
+          >
             {item.interviewee}
           </span>
           {item.role && (
-            <span className="text-xs sm:text-sm font-semibold text-gray-200">
+            <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-gray-300">
               {item.role}
               {item.company ? ` · ${item.company}` : ''}
             </span>
@@ -300,7 +295,7 @@ export default function HeroImageCarousel({
         </div>
         <h3
           data-rtt-text="carouselSlideTitle"
-          className="text-xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight leading-[1.05] text-offwhite group-hover:text-tiger-500 transition-colors max-w-3xl m-0 drop-shadow-md"
+          className="text-lg sm:text-xl lg:text-2xl font-bold leading-snug text-offwhite group-hover:text-tiger-500 transition-colors m-0 line-clamp-2"
         >
           {item.title}
         </h3>
@@ -327,17 +322,9 @@ export default function HeroImageCarousel({
       aria-label="Featured interviews spotlight carousel"
       data-rtt-pad="carouselY"
       className="bg-charcoal text-offwhite py-14 sm:py-16 border-y-4 border-tiger-500 relative z-10 shadow-xl"
-      onMouseEnter={() => setIsHoverPaused(true)}
-      onMouseLeave={() => setIsHoverPaused(false)}
-      onFocus={() => setIsHoverPaused(true)}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-          setIsHoverPaused(false);
-        }
-      }}
     >
       <div data-rtt-pad="containerX" className="container mx-auto px-6 max-w-5xl">
-        {/* Header & Controls */}
+        {/* Header & Navigation Controls */}
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-black uppercase tracking-widest text-tiger-500 mb-1.5">
@@ -375,16 +362,6 @@ export default function HeroImageCarousel({
             >
               &rarr;
             </button>
-            <button
-              type="button"
-              onClick={() => setUserPaused((p) => !p)}
-              aria-label={
-                userPaused ? 'Resume slideshow' : 'Pause slideshow'
-              }
-              className="h-10 px-3.5 text-xs font-bold uppercase tracking-widest border border-white/25 hover:border-tiger-500 text-gray-200 hover:text-tiger-500 transition-colors cursor-pointer"
-            >
-              {userPaused ? 'Play' : 'Pause'}
-            </button>
             <a
               href="/interviews"
               className="hidden sm:inline-flex items-center h-10 px-4 bg-tiger-500 hover:bg-tiger-600 text-charcoal text-xs font-black uppercase tracking-widest transition-colors ml-1"
@@ -394,10 +371,9 @@ export default function HeroImageCarousel({
           </div>
         </div>
 
-        {/* Single-Slide Spotlight Stage (1200x628 landscape framing) */}
+        {/* Single-Slide Spotlight Stage (Unshaded photo + caption panel below) */}
         <div
-          className="relative w-full overflow-hidden bg-black border-2 border-white/15 hover:border-tiger-500/80 shadow-2xl transition-colors duration-300"
-          style={{ aspectRatio: '1200 / 628' }}
+          className="relative w-full overflow-hidden bg-[#1a202b] border-2 border-white/15 hover:border-tiger-500/80 shadow-2xl transition-colors duration-300"
           onTouchStart={(e) => {
             touchStartXRef.current = e.touches[0]?.clientX ?? null;
           }}
@@ -416,7 +392,7 @@ export default function HeroImageCarousel({
           {outgoingItem &&
             renderSlide(
               outgoingItem,
-              `z-10 ${outgoingAnimClass}`,
+              `absolute inset-0 z-10 ${outgoingAnimClass}`,
               `out-${outgoingItem.slug}-${transitionKey}`,
               false
             )}
@@ -424,12 +400,12 @@ export default function HeroImageCarousel({
           {/* Incoming / active slide gliding in with ease-in-out */}
           {renderSlide(
             activeItem,
-            `z-20 ${incomingAnimClass}`,
+            `relative z-20 ${incomingAnimClass}`,
             `in-${activeItem.slug}-${transitionKey}`,
             true
           )}
 
-          {/* Hold-duration progress bar along the bottom edge */}
+          {/* Hold-duration progress bar along the very bottom edge */}
           {total > 1 && !reducedMotion && (
             <div
               aria-hidden="true"
@@ -445,38 +421,28 @@ export default function HeroImageCarousel({
 
         {/* Slide Indicator Pills */}
         {total > 1 && (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-2" role="tablist" aria-label="Choose interview slide">
-              {baseItems.map((item, idx) => {
-                const isActive = idx === currentIndex;
-                return (
-                  <button
-                    key={item.slug}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    aria-label={`Show interview with ${item.interviewee}`}
-                    title={`${item.interviewee} — ${item.title}`}
-                    onClick={() =>
-                      goToIndex(idx, idx > currentIndex ? 'next' : 'prev')
-                    }
-                    className={`h-2.5 transition-all duration-300 cursor-pointer ${
-                      isActive
-                        ? 'w-10 bg-tiger-500'
-                        : 'w-2.5 bg-white/30 hover:bg-white/60'
-                    }`}
-                  />
-                );
-              })}
-            </div>
-
-            <p className="text-[11px] uppercase tracking-widest text-gray-400 m-0">
-              {userPaused
-                ? 'Paused'
-                : isHoverPaused
-                  ? 'Paused on hover'
-                  : `Auto-advances every ${holdSeconds}s`}
-            </p>
+          <div className="mt-5 flex items-center gap-2" role="tablist" aria-label="Choose interview slide">
+            {baseItems.map((item, idx) => {
+              const isActive = idx === currentIndex;
+              return (
+                <button
+                  key={item.slug}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={`Show interview with ${item.interviewee}`}
+                  title={`${item.interviewee} — ${item.title}`}
+                  onClick={() =>
+                    goToIndex(idx, idx > currentIndex ? 'next' : 'prev')
+                  }
+                  className={`h-2.5 transition-all duration-300 cursor-pointer ${
+                    isActive
+                      ? 'w-10 bg-tiger-500'
+                      : 'w-2.5 bg-white/30 hover:bg-white/60'
+                  }`}
+                />
+              );
+            })}
           </div>
         )}
       </div>
