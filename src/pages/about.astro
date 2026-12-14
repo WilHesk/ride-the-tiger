@@ -9,21 +9,31 @@ const whyItems = Array.isArray(about.whyItems) ? about.whyItems : [];
 
 <Layout title={siteContent.seo?.aboutTitle || "About | Ride The Tiger"}>
   <div data-rtt-pad="pageY containerX" class="container mx-auto px-6 max-w-3xl py-20">
-    <header class="mb-16 border-b-4 border-tiger-500 pb-8 inline-block">
-      <h1
-        data-cms-text="about.heading"
-        data-rtt-text="pageH1"
-        class="text-5xl font-bold tracking-tight mb-4 font-sans uppercase"
-      >
-        {about.heading || "About Ride The Tiger"}
-      </h1>
-      <p
-        data-cms-text="about.subheading"
-        data-rtt-text="pageSubheading"
-        class="text-2xl text-gray-500 font-serif italic"
-      >
-        {about.subheading || "Unvarnished peer reality for the AI creative transition."}
-      </p>
+    <header class="mb-16 border-b-4 border-tiger-500 pb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+      <div>
+        <h1
+          data-cms-text="about.heading"
+          data-rtt-text="pageH1"
+          class="text-5xl font-bold tracking-tight mb-4 font-sans uppercase"
+        >
+          {about.heading || "About Ride The Tiger"}
+        </h1>
+        <p
+          data-cms-text="about.subheading"
+          data-rtt-text="pageSubheading"
+          class="text-2xl text-gray-500 font-serif italic"
+        >
+          {about.subheading || "Unvarnished peer reality for the AI creative transition."}
+        </p>
+      </div>
+      <img
+        src="/RTT%20Logo%201.0.svg"
+        alt="Ride The Tiger"
+        data-rtt-logo="stacked"
+        class="block h-[72px] md:h-[88px] lg:h-[104px] w-auto shrink-0 object-contain"
+        width="140"
+        height="100"
+      />
     </header>
 
     <article data-rtt-prose="about" class="prose prose-lg prose-neutral max-w-none">

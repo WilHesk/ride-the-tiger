@@ -55,6 +55,8 @@ const initialDesignCss = buildDesignCss((siteContent as any).design);
   <head>
     <meta charset="utf-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/RTT%20Icon%201.0.svg" />
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
     
@@ -84,9 +86,19 @@ const initialDesignCss = buildDesignCss((siteContent as any).design);
   </head>
   <body class:list={["min-h-screen flex flex-col", isAdminPage && "rtt-admin-page"]}>
     <header data-rtt-pad="headerY" class="sticky top-0 z-50 backdrop-blur-md bg-[var(--color-offwhite)]/90 border-b border-gray-200 py-6">
-      <div data-rtt-pad="containerX" class="container mx-auto px-6 max-w-5xl flex justify-between items-center">
-        <a href="/" data-cms-text="global.siteTitle" data-rtt-text="navBrand" class="text-2xl font-bold tracking-tighter uppercase">
-          {globalConfig.siteTitle || "Ride The Tiger"}
+      <div data-rtt-pad="containerX" class="container mx-auto px-6 max-w-5xl flex justify-between items-center gap-4">
+        <a href="/" class="inline-flex items-center shrink-0 hover:opacity-80 transition-opacity" aria-label={globalConfig.siteTitle || "Ride The Tiger"}>
+          <img
+            src="/RTT%20Logo%20Wide%201.0.svg"
+            alt={globalConfig.siteTitle || "Ride The Tiger"}
+            data-rtt-logo="header"
+            class="block h-[30px] md:h-[38px] lg:h-[44px] w-auto max-w-[58vw] sm:max-w-none object-contain"
+            width="260"
+            height="50"
+          />
+          <span class="sr-only" data-cms-text="global.siteTitle">
+            {globalConfig.siteTitle || "Ride The Tiger"}
+          </span>
         </a>
         <nav data-rtt-text="navLinks" class="flex items-center space-x-6 text-sm font-medium tracking-wide uppercase">
           <a href="/interviews" data-cms-text="global.navInterviewsLabel" class="hover:text-tiger-600 transition-colors">
@@ -142,14 +154,27 @@ const initialDesignCss = buildDesignCss((siteContent as any).design);
             Thanks for subscribing to Ride The Tiger!
           </p>
         </div>
-        <div class="md:text-right flex flex-col justify-end">
-          <p data-cms-text="global.footerTagline" class="text-gray-400 italic font-serif text-lg">
-            {globalConfig.footerTagline || "Ride The Tiger. Documenting human creativity in the age of algorithms."}
-          </p>
-          <div class="flex flex-wrap items-center md:justify-end gap-4 mt-4 text-gray-500 text-sm uppercase tracking-widest">
-            <span>&copy; {new Date().getFullYear()} <span data-cms-text="global.copyrightName">{globalConfig.copyrightName || "Ride The Tiger"}</span></span>
-            <span>&middot;</span>
-            <a href="/admin" class="text-gray-500 hover:text-tiger-500 transition-colors text-xs">Contributor Studio (/admin)</a>
+        <div class="md:text-right flex flex-col justify-between items-start md:items-end gap-6">
+          <a href="/" class="inline-block hover:opacity-85 transition-opacity" aria-label={globalConfig.siteTitle || "Ride The Tiger"}>
+            <img
+              src="/RTT%20Logo%201.0.svg"
+              alt={globalConfig.siteTitle || "Ride The Tiger"}
+              data-rtt-logo="stacked"
+              class="block h-[72px] md:h-[88px] lg:h-[104px] w-auto object-contain brightness-0 invert opacity-95"
+              width="140"
+              height="100"
+              loading="lazy"
+            />
+          </a>
+          <div>
+            <p data-cms-text="global.footerTagline" class="text-gray-400 italic font-serif text-lg">
+              {globalConfig.footerTagline || "Ride The Tiger. Documenting human creativity in the age of algorithms."}
+            </p>
+            <div class="flex flex-wrap items-center md:justify-end gap-4 mt-4 text-gray-500 text-sm uppercase tracking-widest">
+              <span>&copy; {new Date().getFullYear()} <span data-cms-text="global.copyrightName">{globalConfig.copyrightName || "Ride The Tiger"}</span></span>
+              <span>&middot;</span>
+              <a href="/admin" class="text-gray-500 hover:text-tiger-500 transition-colors text-xs">Contributor Studio (/admin)</a>
+            </div>
           </div>
         </div>
       </div>

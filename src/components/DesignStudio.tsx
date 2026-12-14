@@ -494,7 +494,7 @@ export default function DesignStudio({
             {(
               [
                 { id: 'all', label: 'All' },
-                { id: 'typography', label: 'Text Sizes' },
+                { id: 'typography', label: 'Logos & Text Sizes' },
                 { id: 'padding', label: 'Padding & Spacing' },
               ] as { id: CategoryFilter; label: string }[]
             ).map((cat) => (
@@ -543,7 +543,7 @@ export default function DesignStudio({
           {visibleTypography.length > 0 && (
             <div className="space-y-4">
               <div className="bg-charcoal text-tiger-500 px-4 py-2 text-xs font-black uppercase tracking-widest">
-                Text Sizes (px)
+                Logo Scale &amp; Text Sizes (px)
               </div>
               {groupTokens(visibleTypography).map(([groupName, defs]) => (
                 <div key={groupName} className="space-y-2">

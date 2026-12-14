@@ -23,14 +23,14 @@ export type TokenDefinition = {
 export const TYPOGRAPHY_TOKENS: TokenDefinition[] = [
   // Header & Nav
   {
-    key: "navBrand",
-    label: "Navbar Brand Title",
+    key: "headerLogoHeight",
+    label: "Header Wide Logo Height / Scale",
     group: "Header & Navigation",
     pageHint: "/",
-    min: 14,
-    max: 48,
-    step: 1,
-    defaults: { mobile: 20, tablet: 24, desktop: 24 },
+    min: 18,
+    max: 110,
+    step: 2,
+    defaults: { mobile: 30, tablet: 38, desktop: 44 },
   },
   {
     key: "navLinks",
@@ -256,6 +256,16 @@ export const TYPOGRAPHY_TOKENS: TokenDefinition[] = [
     step: 1,
     defaults: { mobile: 15, tablet: 16, desktop: 16 },
   },
+  {
+    key: "brandLogoHeight",
+    label: "Stacked Logo Size (Footer & About)",
+    group: "About & Footer",
+    pageHint: "/",
+    min: 44,
+    max: 180,
+    step: 4,
+    defaults: { mobile: 72, tablet: 88, desktop: 104 },
+  },
 ];
 
 export const PADDING_TOKENS: TokenDefinition[] = [
@@ -470,8 +480,9 @@ body:not(.rtt-admin-page) {
   }
 }
 
-/* Typography element bindings */
-body:not(.rtt-admin-page) [data-rtt-text="navBrand"] { font-size: var(--rtt-fs-navBrand) !important; }
+/* Logo scale & Typography element bindings */
+body:not(.rtt-admin-page) [data-rtt-logo="header"] { height: var(--rtt-fs-headerLogoHeight) !important; width: auto !important; }
+body:not(.rtt-admin-page) [data-rtt-logo="stacked"] { height: var(--rtt-fs-brandLogoHeight) !important; width: auto !important; }
 body:not(.rtt-admin-page) [data-rtt-text="navLinks"] { font-size: var(--rtt-fs-navLinks) !important; }
 body:not(.rtt-admin-page) [data-rtt-text="homeBadge"] { font-size: var(--rtt-fs-homeBadge) !important; }
 body:not(.rtt-admin-page) [data-rtt-text="homeHeroH1"] { font-size: var(--rtt-fs-homeHeroH1) !important; }
