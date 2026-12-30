@@ -258,13 +258,23 @@ export const TYPOGRAPHY_TOKENS: TokenDefinition[] = [
   },
   {
     key: "brandLogoHeight",
-    label: "Stacked Logo Size (Footer & About)",
+    label: "Footer Stacked Logo Size",
     group: "About & Footer",
     pageHint: "/",
     min: 44,
     max: 180,
     step: 4,
     defaults: { mobile: 72, tablet: 88, desktop: 104 },
+  },
+  {
+    key: "aboutLogoHeight",
+    label: "About Page Center Logo Size",
+    group: "About & Footer",
+    pageHint: "/about",
+    min: 80,
+    max: 360,
+    step: 8,
+    defaults: { mobile: 152, tablet: 208, desktop: 248 },
   },
 ];
 
@@ -483,6 +493,7 @@ body:not(.rtt-admin-page) {
 /* Logo scale & Typography element bindings */
 body:not(.rtt-admin-page) [data-rtt-logo="header"] { height: var(--rtt-fs-headerLogoHeight) !important; width: auto !important; }
 body:not(.rtt-admin-page) [data-rtt-logo="stacked"] { height: var(--rtt-fs-brandLogoHeight) !important; width: auto !important; }
+body:not(.rtt-admin-page) [data-rtt-logo="aboutHero"] { height: var(--rtt-fs-aboutLogoHeight) !important; width: auto !important; }
 body:not(.rtt-admin-page) [data-rtt-text="navLinks"] { font-size: var(--rtt-fs-navLinks) !important; }
 body:not(.rtt-admin-page) [data-rtt-text="homeBadge"] { font-size: var(--rtt-fs-homeBadge) !important; }
 body:not(.rtt-admin-page) [data-rtt-text="homeHeroH1"] { font-size: var(--rtt-fs-homeHeroH1) !important; }
