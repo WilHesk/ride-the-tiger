@@ -3,8 +3,22 @@ import Layout from '../layouts/Layout.astro';
 import siteContent from '../data/site-content.json';
 
 const about = siteContent.about || {};
+const introParagraphs: string[] = Array.isArray((about as any).introParagraphs)
+  ? (about as any).introParagraphs
+  : [about.introPara1, about.introPara2].filter(Boolean) as string[];
+const whoParagraphs: string[] = Array.isArray((about as any).whoParagraphs)
+  ? (about as any).whoParagraphs
+  : [];
 const whoItems = Array.isArray(about.whoItems) ? about.whoItems : [];
+const whyParagraphs: string[] = Array.isArray((about as any).whyParagraphs)
+  ? (about as any).whyParagraphs
+  : [];
 const whyItems = Array.isArray(about.whyItems) ? about.whyItems : [];
+const extraSections: Array<{ heading?: string; paragraphs?: string[] }> = Array.isArray(
+  (about as any).extraSections
+)
+  ? (about as any).extraSections
+  : [];
 ---
 
 <Layout title={siteContent.seo?.aboutTitle || "About | Ride The Tiger"}>
@@ -34,12 +48,16 @@ const whyItems = Array.isArray(about.whyItems) ? about.whyItems : [];
       >
         {about.introHeading || "What is Ride The Tiger?"}
       </h2>
-      <p data-cms-text="about.introPara1" class="leading-relaxed">
-        {about.introPara1 || "Ride The Tiger is an independent interview publication documenting how artificial intelligence is reshaping the creative landscape. Through long-form, peer-to-peer dialogues with agency directors, independent copywriters, art directors, and creative strategists, we capture the ground truth of working with—and against—emerging generative tools."}
-      </p>
-      <p data-cms-text="about.introPara2" class="leading-relaxed">
-        {about.introPara2 || "The name comes from the ancient paradox: once you are on the tiger’s back, you cannot simply jump off without getting mauled. AI isn’t going away, but blindly worshipping it is equally foolish. You have to learn to steer it."}
-      </p>
+      <div
+        data-cms-paragraphs="about.introParagraphs"
+        data-cms-fallback="about.introPara1,about.introPara2"
+        data-cms-p-class="leading-relaxed"
+        hidden={introParagraphs.length === 0}
+      >
+        {introParagraphs.map((para) => (
+          <p class="leading-relaxed">{para}</p>
+        ))}
+      </div>
 
       <h2
         data-cms-text="about.whoHeading"
@@ -48,7 +66,16 @@ const whyItems = Array.isArray(about.whyItems) ? about.whyItems : [];
       >
         {about.whoHeading || "Who It’s For"}
       </h2>
-      <ul data-cms-list="about.whoItems" class="space-y-4">
+      <div
+        data-cms-paragraphs="about.whoParagraphs"
+        data-cms-p-class="leading-relaxed"
+        hidden={whoParagraphs.length === 0}
+      >
+        {whoParagraphs.map((para) => (
+          <p class="leading-relaxed">{para}</p>
+        ))}
+      </div>
+      <ul data-cms-list="about.whoItems" class="space-y-4" hidden={whoItems.length === 0}>
         {whoItems.map((item) => (
           <li>
             <strong>{item.bold}</strong> {item.text}
@@ -63,13 +90,37 @@ const whyItems = Array.isArray(about.whyItems) ? about.whyItems : [];
       >
         {about.whyHeading || "Why You Should Read It"}
       </h2>
-      <ul data-cms-list="about.whyItems" class="space-y-4 mb-12">
+      <div
+        data-cms-paragraphs="about.whyParagraphs"
+        data-cms-p-class="leading-relaxed"
+        hidden={whyParagraphs.length === 0}
+      >
+        {whyParagraphs.map((para) => (
+          <p class="leading-relaxed">{para}</p>
+        ))}
+      </div>
+      <ul data-cms-list="about.whyItems" class="space-y-4 mb-12" hidden={whyItems.length === 0}>
         {whyItems.map((item) => (
           <li>
             <strong>{item.bold}</strong> {item.text}
           </li>
         ))}
       </ul>
+
+      <div data-cms-extra-sections="about.extraSections" hidden={extraSections.length === 0}>
+        {extraSections.map((sec) => (
+          <section class="mt-12">
+            {sec.heading && (
+              <h2 data-rtt-text="aboutHeading" class="text-3xl font-bold uppercase tracking-tight mt-12 mb-6">
+                {sec.heading}
+              </h2>
+            )}
+            {(sec.paragraphs || []).filter(Boolean).map((p) => (
+              <p class="leading-relaxed">{p}</p>
+            ))}
+          </section>
+        ))}
+      </div>
 
       <div class="not-prose mt-12">
         <a

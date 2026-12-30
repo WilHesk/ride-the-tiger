@@ -5,6 +5,9 @@ import InterviewFilter from '../components/InterviewFilter';
 import siteContent from '../data/site-content.json';
 
 const interviewsPage = siteContent.interviewsPage || {};
+const interviewsIntroParagraphs: string[] = Array.isArray((interviewsPage as any).paragraphs)
+  ? (interviewsPage as any).paragraphs.filter(Boolean)
+  : [];
 const allInterviews = await getCollection('interviews');
 const sortedInterviews = allInterviews.sort((a, b) => {
   if (typeof a.data.order === 'number' && typeof b.data.order === 'number') {
@@ -30,6 +33,19 @@ const sortedInterviews = allInterviews.sort((a, b) => {
       >
         {interviewsPage.subheading || "Unfiltered conversations on creative survival."}
       </p>
+      <div
+        data-cms-paragraphs="interviewsPage.paragraphs"
+        data-cms-p-class="text-lg text-gray-700 leading-relaxed max-w-2xl"
+        data-cms-p-rtt-text="cardExcerpt"
+        class="space-y-4 mt-6"
+        hidden={interviewsIntroParagraphs.length === 0}
+      >
+        {interviewsIntroParagraphs.map((para) => (
+          <p data-rtt-text="cardExcerpt" class="text-lg text-gray-700 leading-relaxed max-w-2xl">
+            {para}
+          </p>
+        ))}
+      </div>
     </header>
     <InterviewFilter
       client:load

@@ -18,6 +18,9 @@ export interface Props {
 
 const seoConfig = siteContent.seo || {};
 const globalConfig = siteContent.global || {};
+const footerParagraphs: string[] = Array.isArray((globalConfig as any).footerParagraphs)
+  ? (globalConfig as any).footerParagraphs
+  : [globalConfig.footerBody || "New peer interviews, candid teardowns, and creative survival strategies delivered straight to your inbox every fortnight."].filter(Boolean);
 const pathname = Astro.url.pathname.replace(/\/+$/, "") || "/";
 
 const pageTitleByPath: Record<string, string | undefined> = {
@@ -153,9 +156,19 @@ const initialDesignCss = buildDesignCss((siteContent as any).design);
           <h3 data-cms-text="global.footerHeading" data-rtt-text="footerHeading" class="text-3xl font-bold mb-4 font-serif">
             {globalConfig.footerHeading || "Stay on top of the shift."}
           </h3>
-          <p data-cms-text="global.footerBody" data-rtt-text="footerBody" class="text-gray-400 max-w-md mb-8 leading-relaxed">
-            {globalConfig.footerBody || "New peer interviews, candid teardowns, and creative survival strategies delivered straight to your inbox every fortnight."}
-          </p>
+          <div
+            data-cms-paragraphs="global.footerParagraphs"
+            data-cms-fallback="global.footerBody"
+            data-cms-p-class="text-gray-400 max-w-md leading-relaxed"
+            data-cms-p-rtt-text="footerBody"
+            class="space-y-4 mb-8"
+          >
+            {footerParagraphs.map((para) => (
+              <p data-rtt-text="footerBody" class="text-gray-400 max-w-md leading-relaxed">
+                {para}
+              </p>
+            ))}
+          </div>
           <form id="newsletter-subscribe-form" class="flex gap-2" onsubmit="event.preventDefault();">
             <input
               type="email"
@@ -267,18 +280,135 @@ const initialDesignCss = buildDesignCss((siteContent as any).design);
           }
         });
 
-        // 3. Update dynamic lists on /about
+        const escHtml = (str: unknown) =>
+          String(str ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+
+        // 3. Update dynamic paragraph arrays across all sections
+        document.querySelectorAll<HTMLElement>("[data-cms-paragraphs]").forEach((container) => {
+          const path = container.dataset.cmsParagraphs;
+          if (!path) return;
+          let arr = getByPath(siteContent, path);
+
+          // Backward-compatibility fallbacks for older saved Netlify Blobs JSON
+          if (!Array.isArray(arr)) {
+            const fallbackPaths = (container.dataset.cmsFallback || "")
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
+            const collected: string[] = [];
+            for (const fp of fallbackPaths) {
+              const v = getByPath(siteContent, fp);
+              if (typeof v === "string" && v.trim()) collected.push(v.trim());
+            }
+            if (collected.length > 0) arr = collected;
+          }
+
+          if (!Array.isArray(arr)) return;
+          const cleanList = arr
+            .map((p: unknown) => String(p ?? "").trim())
+            .filter(Boolean);
+
+          const pClass = container.dataset.cmsPClass || "leading-relaxed";
+          const pRttText = container.dataset.cmsPRttText || "";
+          const rttAttr = pRttText ? ` data-rtt-text="${escHtml(pRttText)}"` : "";
+
+          container.innerHTML = cleanList
+            .map(
+              (text) =>
+                `<p${rttAttr} class="${escHtml(pClass)}">${escHtml(text)}</p>`
+            )
+            .join("");
+          container.hidden = cleanList.length === 0;
+        });
+
+        // 3b. Update dynamic bullet lists on /about
         document.querySelectorAll<HTMLUListElement>("ul[data-cms-list]").forEach((ul) => {
           const path = ul.dataset.cmsList;
           if (!path) return;
           const arr = getByPath(siteContent, path);
-          if (!Array.isArray(arr) || arr.length === 0) return;
-          ul.innerHTML = arr
-            .map(
-              (item: any) =>
-                `<li><strong>${item.bold || ""}</strong> ${item.text || ""}</li>`
-            )
+          if (!Array.isArray(arr)) return;
+          const valid = arr.filter(
+            (item: any) => item && (String(item.bold || "").trim() || String(item.text || "").trim())
+          );
+          ul.innerHTML = valid
+            .map((item: any) => {
+              const boldPart = String(item.bold || "").trim();
+              const textPart = String(item.text || "").trim();
+              return `<li>${boldPart ? `<strong>${escHtml(boldPart)}</strong> ` : ""}${escHtml(textPart)}</li>`;
+            })
             .join("");
+          ul.hidden = valid.length === 0;
+        });
+
+        // 3c. Update dynamic theme cards on Home page
+        document.querySelectorAll<HTMLElement>("[data-cms-themes]").forEach((grid) => {
+          const path = grid.dataset.cmsThemes;
+          if (!path) return;
+          const themes = getByPath(siteContent, path);
+          if (!Array.isArray(themes)) return;
+          grid.innerHTML = themes
+            .map((theme: any, idx: number) => {
+              const paras: string[] = Array.isArray(theme.paragraphs)
+                ? theme.paragraphs.map((p: unknown) => String(p ?? "").trim()).filter(Boolean)
+                : theme.description
+                  ? [String(theme.description).trim()]
+                  : [];
+              const parasHtml = paras
+                .map(
+                  (p) =>
+                    `<p data-rtt-text="homeThemeCardBody" class="text-gray-700 leading-relaxed text-lg">${escHtml(p)}</p>`
+                )
+                .join("");
+              return `
+                <div
+                  data-rtt-pad="homeThemeCardPad"
+                  class="border border-gray-200 p-10 hover:border-tiger-500 transition-colors bg-white shadow-sm parallax-layer"
+                  style="--parallax-offset: ${(idx + 1) * 80}px"
+                >
+                  <h3 data-rtt-text="homeThemeCardTitle" class="text-2xl font-bold uppercase tracking-tight mb-4">
+                    <span>${escHtml(theme.title || "")}</span>
+                    ${theme.subtitle ? ` <span class="text-gray-400 font-normal lowercase">${escHtml(theme.subtitle)}</span>` : ""}
+                  </h3>
+                  <div class="space-y-4">
+                    ${parasHtml}
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
+        });
+
+        // 3d. Update dynamic extra sections on About page
+        document.querySelectorAll<HTMLElement>("[data-cms-extra-sections]").forEach((wrap) => {
+          const path = wrap.dataset.cmsExtraSections;
+          if (!path) return;
+          const sections = getByPath(siteContent, path);
+          if (!Array.isArray(sections)) return;
+          const valid = sections.filter(
+            (s: any) =>
+              s &&
+              (String(s.heading || "").trim() ||
+                (Array.isArray(s.paragraphs) && s.paragraphs.some((p: unknown) => String(p || "").trim())))
+          );
+          wrap.innerHTML = valid
+            .map((sec: any) => {
+              const heading = String(sec.heading || "").trim();
+              const paras: string[] = Array.isArray(sec.paragraphs)
+                ? sec.paragraphs.map((p: unknown) => String(p ?? "").trim()).filter(Boolean)
+                : [];
+              return `
+                <section class="mt-12">
+                  ${heading ? `<h2 data-rtt-text="aboutHeading" class="text-3xl font-bold uppercase tracking-tight mt-12 mb-6">${escHtml(heading)}</h2>` : ""}
+                  ${paras.map((p) => `<p class="leading-relaxed">${escHtml(p)}</p>`).join("")}
+                </section>
+              `;
+            })
+            .join("");
+          wrap.hidden = valid.length === 0;
         });
 
         // 4. Update SEO metadata in <head> for top-level pages

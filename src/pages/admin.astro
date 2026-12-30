@@ -2883,8 +2883,385 @@ const imageChoices = [
       `;
     }
 
+    function getByPathLocal(obj: any, pathStr: string): any {
+      if (!obj || !pathStr) return undefined;
+      return pathStr.split(".").reduce((acc, part) => {
+        if (acc === null || acc === undefined) return undefined;
+        return acc[part];
+      }, obj);
+    }
+
+    function ensureNormalizedSiteArrays(sc: any) {
+      if (!sc || typeof sc !== "object") return;
+      sc.global = sc.global || {};
+      if (!Array.isArray(sc.global.footerParagraphs)) {
+        sc.global.footerParagraphs = sc.global.footerBody ? [sc.global.footerBody] : [];
+      }
+
+      sc.home = sc.home || {};
+      if (!Array.isArray(sc.home.heroParagraphs)) {
+        sc.home.heroParagraphs = sc.home.heroSub ? [sc.home.heroSub] : [];
+      }
+      if (!Array.isArray(sc.home.themesIntroParagraphs)) {
+        sc.home.themesIntroParagraphs = [];
+      }
+      if (!Array.isArray(sc.home.themes)) {
+        sc.home.themes = [];
+      }
+      sc.home.themes = sc.home.themes.map((t: any) => ({
+        title: t?.title || "",
+        subtitle: t?.subtitle || "",
+        description: t?.description || "",
+        paragraphs: Array.isArray(t?.paragraphs)
+          ? t.paragraphs
+          : t?.description
+            ? [t.description]
+            : [""],
+      }));
+
+      sc.interviewsPage = sc.interviewsPage || {};
+      if (!Array.isArray(sc.interviewsPage.paragraphs)) {
+        sc.interviewsPage.paragraphs = [];
+      }
+
+      sc.about = sc.about || {};
+      if (!Array.isArray(sc.about.introParagraphs)) {
+        sc.about.introParagraphs = [sc.about.introPara1, sc.about.introPara2].filter(
+          (p) => typeof p === "string" && p.trim().length > 0
+        );
+      }
+      if (!Array.isArray(sc.about.whoParagraphs)) sc.about.whoParagraphs = [];
+      if (!Array.isArray(sc.about.whoItems)) sc.about.whoItems = [];
+      if (!Array.isArray(sc.about.whyParagraphs)) sc.about.whyParagraphs = [];
+      if (!Array.isArray(sc.about.whyItems)) sc.about.whyItems = [];
+      if (!Array.isArray(sc.about.extraSections)) sc.about.extraSections = [];
+      sc.about.extraSections = sc.about.extraSections.map((sec: any) => ({
+        heading: sec?.heading || "",
+        paragraphs: Array.isArray(sec?.paragraphs) ? sec.paragraphs : [""],
+      }));
+    }
+
+    function syncDomFieldsIntoState() {
+      if (!fieldsContainer) return;
+      fieldsContainer
+        .querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[data-site-field]")
+        .forEach((el) => {
+          const path = el.dataset.siteField;
+          if (!path) return;
+          const val =
+            el.dataset.siteFieldType === "number"
+              ? Math.max(1, Math.min(60, Number(el.value) || 5))
+              : el.value;
+          setByPath(currentSiteContent, path, val);
+        });
+    }
+
+    function renderParagraphListEditor(
+      arrayPath: string,
+      label: string,
+      items: string[],
+      rows = 3,
+      emptyHint = "No paragraphs in this section yet."
+    ): string {
+      const list = Array.isArray(items) ? items : [];
+      const rowsHtml =
+        list.length > 0
+          ? list
+              .map(
+                (para, idx) => `
+              <div class="p-3 bg-white border border-gray-300 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-black uppercase tracking-wider text-gray-500">
+                    Paragraph ${idx + 1}
+                  </span>
+                  <div class="flex items-center gap-1">
+                    <button
+                      type="button"
+                      data-para-move="${arrayPath}"
+                      data-para-idx="${idx}"
+                      data-para-dir="-1"
+                      ${idx === 0 ? "disabled" : ""}
+                      class="px-2 py-0.5 text-xs font-bold border border-gray-300 bg-gray-50 hover:bg-gray-100 disabled:opacity-35 cursor-pointer"
+                      title="Move paragraph up"
+                    >&uarr;</button>
+                    <button
+                      type="button"
+                      data-para-move="${arrayPath}"
+                      data-para-idx="${idx}"
+                      data-para-dir="1"
+                      ${idx === list.length - 1 ? "disabled" : ""}
+                      class="px-2 py-0.5 text-xs font-bold border border-gray-300 bg-gray-50 hover:bg-gray-100 disabled:opacity-35 cursor-pointer"
+                      title="Move paragraph down"
+                    >&darr;</button>
+                    <button
+                      type="button"
+                      data-para-remove="${arrayPath}"
+                      data-para-idx="${idx}"
+                      class="px-2 py-0.5 text-xs font-bold border border-red-200 text-red-700 bg-white hover:bg-red-50 cursor-pointer"
+                    >Remove</button>
+                  </div>
+                </div>
+                <textarea
+                  data-site-field="${arrayPath}.${idx}"
+                  rows="${rows}"
+                  placeholder="Write paragraph text..."
+                  class="w-full px-3 py-2 border border-gray-300 bg-gray-50 focus:bg-white text-charcoal text-sm leading-relaxed"
+                >${escapeHtml(para || "")}</textarea>
+              </div>
+            `
+              )
+              .join("")
+          : `<p class="text-xs italic text-gray-500 m-0 py-2">${escapeHtml(emptyHint)}</p>`;
+
+      return `
+        <div class="p-3.5 bg-gray-50 border border-gray-300 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-black uppercase tracking-wider text-charcoal">${label}</span>
+            <button
+              type="button"
+              data-para-add="${arrayPath}"
+              class="bg-charcoal hover:bg-tiger-600 text-offwhite text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 cursor-pointer transition-colors"
+            >
+              + Add Paragraph
+            </button>
+          </div>
+          <div class="space-y-2">${rowsHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderBulletListEditor(
+      arrayPath: string,
+      label: string,
+      items: Array<{ bold?: string; text?: string }>
+    ): string {
+      const list = Array.isArray(items) ? items : [];
+      const rowsHtml =
+        list.length > 0
+          ? list
+              .map(
+                (item, idx) => `
+              <div class="p-3 bg-white border border-gray-300 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-black uppercase tracking-wider text-gray-500">
+                    Bullet #${idx + 1}
+                  </span>
+                  <div class="flex items-center gap-1">
+                    <button
+                      type="button"
+                      data-bullet-move="${arrayPath}"
+                      data-bullet-idx="${idx}"
+                      data-bullet-dir="-1"
+                      ${idx === 0 ? "disabled" : ""}
+                      class="px-2 py-0.5 text-xs font-bold border border-gray-300 bg-gray-50 hover:bg-gray-100 disabled:opacity-35 cursor-pointer"
+                    >&uarr;</button>
+                    <button
+                      type="button"
+                      data-bullet-move="${arrayPath}"
+                      data-bullet-idx="${idx}"
+                      data-bullet-dir="1"
+                      ${idx === list.length - 1 ? "disabled" : ""}
+                      class="px-2 py-0.5 text-xs font-bold border border-gray-300 bg-gray-50 hover:bg-gray-100 disabled:opacity-35 cursor-pointer"
+                    >&darr;</button>
+                    <button
+                      type="button"
+                      data-bullet-remove="${arrayPath}"
+                      data-bullet-idx="${idx}"
+                      class="px-2 py-0.5 text-xs font-bold border border-red-200 text-red-700 bg-white hover:bg-red-50 cursor-pointer"
+                    >Remove</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <div class="sm:col-span-4">
+                    <input
+                      type="text"
+                      data-site-field="${arrayPath}.${idx}.bold"
+                      value="${escapeHtml(item?.bold || "")}"
+                      placeholder="Bold lead-in (optional)"
+                      class="w-full px-2.5 py-1.5 border border-gray-300 bg-gray-50 text-charcoal text-xs font-bold"
+                    />
+                  </div>
+                  <div class="sm:col-span-8">
+                    <textarea
+                      data-site-field="${arrayPath}.${idx}.text"
+                      rows="2"
+                      placeholder="Bullet text..."
+                      class="w-full px-2.5 py-1.5 border border-gray-300 bg-gray-50 text-charcoal text-xs"
+                    >${escapeHtml(item?.text || "")}</textarea>
+                  </div>
+                </div>
+              </div>
+            `
+              )
+              .join("")
+          : `<p class="text-xs italic text-gray-500 m-0 py-2">No bullet items in this section.</p>`;
+
+      return `
+        <div class="p-3.5 bg-gray-50 border border-gray-300 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-black uppercase tracking-wider text-charcoal">${label}</span>
+            <button
+              type="button"
+              data-bullet-add="${arrayPath}"
+              class="bg-white hover:bg-gray-100 text-charcoal border border-charcoal text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 cursor-pointer transition-colors"
+            >
+              + Add Bullet Item
+            </button>
+          </div>
+          <div class="space-y-2">${rowsHtml}</div>
+        </div>
+      `;
+    }
+
+    function wireDynamicListEditorEvents() {
+      if (!fieldsContainer) return;
+
+      // Paragraph list actions
+      fieldsContainer.querySelectorAll<HTMLButtonElement>("[data-para-add]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          syncDomFieldsIntoState();
+          const path = btn.dataset.paraAdd;
+          if (!path) return;
+          const arr = getByPathLocal(currentSiteContent, path);
+          const next = Array.isArray(arr) ? [...arr, ""] : [""];
+          setByPath(currentSiteContent, path, next);
+          renderActivePageFields();
+        });
+      });
+
+      fieldsContainer.querySelectorAll<HTMLButtonElement>("[data-para-remove]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          syncDomFieldsIntoState();
+          const path = btn.dataset.paraRemove;
+          const idx = Number(btn.dataset.paraIdx);
+          if (!path || Number.isNaN(idx)) return;
+          const arr = getByPathLocal(currentSiteContent, path);
+          if (!Array.isArray(arr)) return;
+          const next = [...arr];
+          next.splice(idx, 1);
+          setByPath(currentSiteContent, path, next);
+          renderActivePageFields();
+        });
+      });
+
+      fieldsContainer.querySelectorAll<HTMLButtonElement>("[data-para-move]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          syncDomFieldsIntoState();
+          const path = btn.dataset.paraMove;
+          const idx = Number(btn.dataset.paraIdx);
+          const dir = Number(btn.dataset.paraDir);
+          if (!path || Number.isNaN(idx) || Number.isNaN(dir)) return;
+          const arr = getByPathLocal(currentSiteContent, path);
+          if (!Array.isArray(arr)) return;
+          const target = idx + dir;
+          if (target < 0 || target >= arr.length) return;
+          const next = [...arr];
+          const [moved] = next.splice(idx, 1);
+          next.splice(target, 0, moved);
+          setByPath(currentSiteContent, path, next);
+          renderActivePageFields();
+        });
+      });
+
+      // Bullet list actions
+      fieldsContainer.querySelectorAll<HTMLButtonElement>("[data-bullet-add]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          syncDomFieldsIntoState();
+          const path = btn.dataset.bulletAdd;
+          if (!path) return;
+          const arr = getByPathLocal(currentSiteContent, path);
+          const next = Array.isArray(arr) ? [...arr, { bold: "", text: "" }] : [{ bold: "", text: "" }];
+          setByPath(currentSiteContent, path, next);
+          renderActivePageFields();
+        });
+      });
+
+      fieldsContainer.querySelectorAll<HTMLButtonElement>("[data-bullet-remove]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          syncDomFieldsIntoState();
+          const path = btn.dataset.bulletRemove;
+          const idx = Number(btn.dataset.bulletIdx);
+          if (!path || Number.isNaN(idx)) return;
+          const arr = getByPathLocal(currentSiteContent, path);
+          if (!Array.isArray(arr)) return;
+          const next = [...arr];
+          next.splice(idx, 1);
+          setByPath(currentSiteContent, path, next);
+          renderActivePageFields();
+        });
+      });
+
+      fieldsContainer.querySelectorAll<HTMLButtonElement>("[data-bullet-move]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          syncDomFieldsIntoState();
+          const path = btn.dataset.bulletMove;
+          const idx = Number(btn.dataset.bulletIdx);
+          const dir = Number(btn.dataset.bulletDir);
+          if (!path || Number.isNaN(idx) || Number.isNaN(dir)) return;
+          const arr = getByPathLocal(currentSiteContent, path);
+          if (!Array.isArray(arr)) return;
+          const target = idx + dir;
+          if (target < 0 || target >= arr.length) return;
+          const next = [...arr];
+          const [moved] = next.splice(idx, 1);
+          next.splice(target, 0, moved);
+          setByPath(currentSiteContent, path, next);
+          renderActivePageFields();
+        });
+      });
+
+      // Home theme card add/remove
+      fieldsContainer.querySelectorAll<HTMLButtonElement>("[data-theme-add]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          syncDomFieldsIntoState();
+          ensureNormalizedSiteArrays(currentSiteContent);
+          currentSiteContent.home.themes.push({
+            title: `${currentSiteContent.home.themes.length + 1}. New Question`,
+            subtitle: "",
+            description: "",
+            paragraphs: [""],
+          });
+          renderActivePageFields();
+        });
+      });
+
+      fieldsContainer.querySelectorAll<HTMLButtonElement>("[data-theme-remove]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          syncDomFieldsIntoState();
+          const idx = Number(btn.dataset.themeRemove);
+          if (Number.isNaN(idx)) return;
+          currentSiteContent.home.themes.splice(idx, 1);
+          renderActivePageFields();
+        });
+      });
+
+      // About extra section add/remove
+      fieldsContainer.querySelectorAll<HTMLButtonElement>("[data-about-section-add]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          syncDomFieldsIntoState();
+          ensureNormalizedSiteArrays(currentSiteContent);
+          currentSiteContent.about.extraSections.push({
+            heading: "New Section",
+            paragraphs: [""],
+          });
+          renderActivePageFields();
+        });
+      });
+
+      fieldsContainer.querySelectorAll<HTMLButtonElement>("[data-about-section-remove]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          syncDomFieldsIntoState();
+          const idx = Number(btn.dataset.aboutSectionRemove);
+          if (Number.isNaN(idx)) return;
+          currentSiteContent.about.extraSections.splice(idx, 1);
+          renderActivePageFields();
+        });
+      });
+    }
+
     function renderActivePageFields() {
       if (!fieldsContainer) return;
+      ensureNormalizedSiteArrays(currentSiteContent);
       if (pageTitleEl) {
         pageTitleEl.textContent = sectionTitles[activePageSection] || "Edit Page";
       }
@@ -2898,7 +3275,7 @@ const imageChoices = [
             ${renderTextField("home.badge", "Top Badge Label", h.badge)}
             ${renderTextField("home.heroHeadingLine1", "Hero Main Heading Line 1", h.heroHeadingLine1)}
             ${renderTextField("home.heroHeadingHighlight", "Hero Highlighted Heading (Orange)", h.heroHeadingHighlight)}
-            ${renderTextField("home.heroSub", "Hero Intro Paragraph", h.heroSub, 3)}
+            ${renderParagraphListEditor("home.heroParagraphs", "Hero Intro Paragraphs", h.heroParagraphs, 3)}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               ${renderTextField("home.primaryCtaLabel", "Primary Button Label", h.primaryCtaLabel)}
               ${renderTextField("home.secondaryCtaLabel", "Secondary Button Label", h.secondaryCtaLabel)}
@@ -2948,16 +3325,38 @@ const imageChoices = [
           </div>
 
           <div class="space-y-4 pt-4">
-            <h3 class="text-base font-black uppercase border-b border-gray-200 pb-2">3. The Four Questions Cards</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-2">
+              <h3 class="text-base font-black uppercase m-0">3. The Four Questions Cards</h3>
+              <button
+                type="button"
+                data-theme-add="true"
+                class="bg-tiger-500 hover:bg-tiger-600 text-charcoal text-xs font-black uppercase tracking-wider px-3 py-1.5 cursor-pointer"
+              >
+                + Add Card
+              </button>
+            </div>
             ${renderTextField("home.themesHeading", "Section Heading", h.themesHeading)}
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            ${renderParagraphListEditor("home.themesIntroParagraphs", "Optional Intro Paragraphs Above Cards", h.themesIntroParagraphs, 2, "Optional — click '+ Add Paragraph' to show intro copy above the cards.")}
+            <div class="grid grid-cols-1 gap-4">
               ${themes
                 .map(
                   (t: any, idx: number) => `
-                  <div class="p-4 bg-gray-50 border border-gray-300 space-y-2">
-                    ${renderTextField(`home.themes.${idx}.title`, `Card #${idx + 1} Title`, t.title)}
-                    ${renderTextField(`home.themes.${idx}.subtitle`, `Card #${idx + 1} Subtitle`, t.subtitle)}
-                    ${renderTextField(`home.themes.${idx}.description`, `Card #${idx + 1} Description`, t.description, 3)}
+                  <div class="p-4 bg-white border-2 border-charcoal space-y-3">
+                    <div class="flex items-center justify-between gap-2 border-b border-gray-200 pb-2">
+                      <span class="text-xs font-black uppercase tracking-wider text-tiger-600">Card #${idx + 1}</span>
+                      <button
+                        type="button"
+                        data-theme-remove="${idx}"
+                        class="px-2.5 py-1 text-xs font-bold border border-red-200 text-red-700 bg-white hover:bg-red-50 cursor-pointer"
+                      >
+                        Remove Card
+                      </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      ${renderTextField(`home.themes.${idx}.title`, `Card #${idx + 1} Title`, t.title)}
+                      ${renderTextField(`home.themes.${idx}.subtitle`, `Card #${idx + 1} Subtitle`, t.subtitle)}
+                    </div>
+                    ${renderParagraphListEditor(`home.themes.${idx}.paragraphs`, `Card #${idx + 1} Paragraphs`, t.paragraphs, 2)}
                   </div>
                 `
                 )
@@ -2978,28 +3377,93 @@ const imageChoices = [
             holdRange.value = String(val);
           });
         }
+        wireDynamicListEditorEvents();
       } else if (activePageSection === "interviewsPage") {
         const ip = currentSiteContent.interviewsPage || {};
         fieldsContainer.innerHTML = `
           <div class="space-y-4">
             ${renderTextField("interviewsPage.heading", "Page Heading (H1)", ip.heading)}
-            ${renderTextField("interviewsPage.subheading", "Page Subheading", ip.subheading, 2)}
+            ${renderTextField("interviewsPage.subheading", "Page Subheading (Italic)", ip.subheading, 2)}
+            ${renderParagraphListEditor("interviewsPage.paragraphs", "Extra Intro Paragraphs (Below Subheading)", ip.paragraphs, 3, "Optional — click '+ Add Paragraph' to add intro paragraphs above the interview cards.")}
           </div>
         `;
+        wireDynamicListEditorEvents();
       } else if (activePageSection === "about") {
         const a = currentSiteContent.about || {};
+        const extraSections = Array.isArray(a.extraSections) ? a.extraSections : [];
         fieldsContainer.innerHTML = `
-          <div class="space-y-4">
-            ${renderTextField("about.heading", "About Page Heading (H1)", a.heading)}
-            ${renderTextField("about.subheading", "About Subheading", a.subheading, 2)}
-            ${renderTextField("about.introHeading", "Section 1 Heading", a.introHeading)}
-            ${renderTextField("about.introPara1", "Section 1 Paragraph 1", a.introPara1, 4)}
-            ${renderTextField("about.introPara2", "Section 1 Paragraph 2", a.introPara2, 3)}
-            ${renderTextField("about.whoHeading", "Who It's For Heading", a.whoHeading)}
-            ${renderTextField("about.whyHeading", "Why You Should Read It Heading", a.whyHeading)}
-            ${renderTextField("about.ctaLabel", "Bottom Button Label", a.ctaLabel)}
+          <div class="space-y-6">
+            <div class="p-4 bg-gray-50 border border-gray-300 space-y-3">
+              <p class="text-xs text-gray-600 m-0">
+                <strong>SEO Page Heading &amp; Subheading</strong> (visually hidden while the large centered logo is displayed at the top of /about).
+              </p>
+              ${renderTextField("about.heading", "About SEO Heading (sr-only H1)", a.heading)}
+              ${renderTextField("about.subheading", "About SEO Subheading (sr-only)", a.subheading, 2)}
+            </div>
+
+            <div class="space-y-3 pt-2 border-t border-gray-200">
+              <h3 class="text-base font-black uppercase m-0">1. Intro Section</h3>
+              ${renderTextField("about.introHeading", "Section 1 Heading", a.introHeading)}
+              ${renderParagraphListEditor("about.introParagraphs", "Section 1 Paragraphs", a.introParagraphs, 3)}
+            </div>
+
+            <div class="space-y-3 pt-2 border-t border-gray-200">
+              <h3 class="text-base font-black uppercase m-0">2. Who It's For Section</h3>
+              ${renderTextField("about.whoHeading", "Section 2 Heading", a.whoHeading)}
+              ${renderParagraphListEditor("about.whoParagraphs", "Section 2 Paragraphs", a.whoParagraphs, 2, "Optional paragraphs above the bullet list.")}
+              ${renderBulletListEditor("about.whoItems", "Section 2 Bullet Items", a.whoItems)}
+            </div>
+
+            <div class="space-y-3 pt-2 border-t border-gray-200">
+              <h3 class="text-base font-black uppercase m-0">3. Why You Should Read It Section</h3>
+              ${renderTextField("about.whyHeading", "Section 3 Heading", a.whyHeading)}
+              ${renderParagraphListEditor("about.whyParagraphs", "Section 3 Paragraphs", a.whyParagraphs, 2, "Optional paragraphs above the bullet list.")}
+              ${renderBulletListEditor("about.whyItems", "Section 3 Bullet Items", a.whyItems)}
+            </div>
+
+            <div class="space-y-4 pt-2 border-t border-gray-200">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-base font-black uppercase m-0">4. Additional Custom Sections</h3>
+                <button
+                  type="button"
+                  data-about-section-add="true"
+                  class="bg-tiger-500 hover:bg-tiger-600 text-charcoal text-xs font-black uppercase tracking-wider px-3 py-1.5 cursor-pointer"
+                >
+                  + Add New Section
+                </button>
+              </div>
+              ${
+                extraSections.length > 0
+                  ? extraSections
+                      .map(
+                        (sec: any, idx: number) => `
+                    <div class="p-4 bg-white border-2 border-charcoal space-y-3">
+                      <div class="flex items-center justify-between gap-2 border-b border-gray-200 pb-2">
+                        <span class="text-xs font-black uppercase tracking-wider text-tiger-600">Extra Section #${idx + 1}</span>
+                        <button
+                          type="button"
+                          data-about-section-remove="${idx}"
+                          class="px-2.5 py-1 text-xs font-bold border border-red-200 text-red-700 bg-white hover:bg-red-50 cursor-pointer"
+                        >
+                          Remove Section
+                        </button>
+                      </div>
+                      ${renderTextField(`about.extraSections.${idx}.heading`, "Section Heading (H2)", sec.heading)}
+                      ${renderParagraphListEditor(`about.extraSections.${idx}.paragraphs`, "Section Paragraphs", sec.paragraphs, 3)}
+                    </div>
+                  `
+                      )
+                      .join("")
+                  : `<p class="text-xs italic text-gray-500 m-0">Click &ldquo;+ Add New Section&rdquo; anytime to append extra headings and paragraphs to the About page.</p>`
+              }
+            </div>
+
+            <div class="pt-2 border-t border-gray-200">
+              ${renderTextField("about.ctaLabel", "Bottom Button Label", a.ctaLabel)}
+            </div>
           </div>
         `;
+        wireDynamicListEditorEvents();
       } else if (activePageSection === "seo") {
         const s = currentSiteContent.seo || {};
         const shareImgVal = s.shareImage || "/headshots/Joe Emery.webp";
@@ -3186,12 +3650,13 @@ const imageChoices = [
               ${renderTextField("global.navAboutLabel", "Navbar About Link Label", g.navAboutLabel)}
             </div>
             ${renderTextField("global.footerHeading", "Footer Newsletter Heading", g.footerHeading)}
-            ${renderTextField("global.footerBody", "Footer Newsletter Copy", g.footerBody, 2)}
+            ${renderParagraphListEditor("global.footerParagraphs", "Footer Newsletter Copy Paragraphs", g.footerParagraphs, 2)}
             ${renderTextField("global.footerButtonLabel", "Footer Subscribe Button Label", g.footerButtonLabel)}
             ${renderTextField("global.footerTagline", "Footer Tagline", g.footerTagline, 2)}
             ${renderTextField("global.authorName", "Default Article Author Name (JSON-LD)", g.authorName)}
           </div>
         `;
+        wireDynamicListEditorEvents();
       }
     }
 
@@ -3222,18 +3687,31 @@ const imageChoices = [
       } catch {
         // ignore
       }
-      fieldsContainer
-        .querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[data-site-field]")
-        .forEach((el) => {
-          const path = el.dataset.siteField;
-          if (path) {
-            const val =
-              el.dataset.siteFieldType === "number"
-                ? Math.max(1, Math.min(60, Number(el.value) || 5))
-                : el.value;
-            setByPath(currentSiteContent, path, val);
-          }
-        });
+      syncDomFieldsIntoState();
+      ensureNormalizedSiteArrays(currentSiteContent);
+
+      // Keep legacy single-string fields synced with paragraph arrays for backward compatibility
+      if (Array.isArray(currentSiteContent.home?.heroParagraphs)) {
+        currentSiteContent.home.heroSub =
+          currentSiteContent.home.heroParagraphs.find((p: string) => p.trim()) || "";
+      }
+      if (Array.isArray(currentSiteContent.home?.themes)) {
+        currentSiteContent.home.themes = currentSiteContent.home.themes.map((t: any) => ({
+          ...t,
+          description:
+            Array.isArray(t.paragraphs) && t.paragraphs.length > 0
+              ? t.paragraphs.filter((p: string) => p.trim()).join("\n\n")
+              : t.description || "",
+        }));
+      }
+      if (Array.isArray(currentSiteContent.about?.introParagraphs)) {
+        currentSiteContent.about.introPara1 = currentSiteContent.about.introParagraphs[0] || "";
+        currentSiteContent.about.introPara2 = currentSiteContent.about.introParagraphs[1] || "";
+      }
+      if (Array.isArray(currentSiteContent.global?.footerParagraphs)) {
+        currentSiteContent.global.footerBody =
+          currentSiteContent.global.footerParagraphs.find((p: string) => p.trim()) || "";
+      }
 
       localStorage.setItem(SITE_CONTENT_KEY, JSON.stringify(currentSiteContent));
       try {
@@ -3255,6 +3733,7 @@ const imageChoices = [
 
     pageSecBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
+        syncDomFieldsIntoState();
         activePageSection = btn.dataset.pageSection || "home";
         pageSecBtns.forEach((b) => {
           const active = b.dataset.pageSection === activePageSection;

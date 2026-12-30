@@ -7,6 +7,12 @@ import { resolveInterviewImage } from '../utils/articleRenderer';
 
 const home = siteContent.home || {};
 const themes = Array.isArray(home.themes) ? home.themes : [];
+const heroParagraphs: string[] = Array.isArray((home as any).heroParagraphs)
+  ? (home as any).heroParagraphs
+  : [home.heroSub || "Candid, unfiltered conversations with copywriters, designers, and agency leaders navigating the real impact of AI on craft, commerce, and the creative psyche."].filter(Boolean);
+const themesIntroParagraphs: string[] = Array.isArray((home as any).themesIntroParagraphs)
+  ? (home as any).themesIntroParagraphs
+  : [];
 
 const allInterviews = await getCollection('interviews');
 const sortedInterviews = allInterviews.sort((a, b) => {
@@ -64,13 +70,23 @@ const schema = {
         {home.heroHeadingHighlight || "Learn to ride the tiger."}
       </span>
     </h1>
-    <p
-      data-cms-text="home.heroSub"
-      data-rtt-text="homeHeroSub"
-      class="text-xl md:text-2xl text-gray-700 max-w-2xl leading-relaxed mb-10"
+    <div
+      data-cms-paragraphs="home.heroParagraphs"
+      data-cms-fallback="home.heroSub"
+      data-cms-p-class="text-xl md:text-2xl text-gray-700 max-w-2xl leading-relaxed"
+      data-cms-p-rtt-text="homeHeroSub"
+      class="space-y-5 mb-10"
+      hidden={heroParagraphs.length === 0}
     >
-      {home.heroSub || "Candid, unfiltered conversations with copywriters, designers, and agency leaders navigating the real impact of AI on craft, commerce, and the creative psyche."}
-    </p>
+      {heroParagraphs.map((para) => (
+        <p
+          data-rtt-text="homeHeroSub"
+          class="text-xl md:text-2xl text-gray-700 max-w-2xl leading-relaxed"
+        >
+          {para}
+        </p>
+      ))}
+    </div>
     <div class="flex flex-wrap gap-4">
       <a
         href="/interviews"
@@ -102,32 +118,58 @@ const schema = {
     <h2
       data-cms-text="home.themesHeading"
       data-rtt-text="homeThemesHeading"
-      class="text-4xl font-bold uppercase tracking-tighter mb-16 text-center"
+      class="text-4xl font-bold uppercase tracking-tighter mb-8 text-center"
     >
       {home.themesHeading || "The Four Questions We Ask Everyone"}
     </h2>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 parallax-wrapper pb-16">
-      {themes.map((theme, idx) => (
-        <div
-          data-rtt-pad="homeThemeCardPad"
-          class="border border-gray-200 p-10 hover:border-tiger-500 transition-colors bg-white shadow-sm parallax-layer"
-          style={`--parallax-offset: ${(idx + 1) * 80}px`}
+    <div
+      data-cms-paragraphs="home.themesIntroParagraphs"
+      data-cms-p-class="text-lg text-gray-600 max-w-2xl mx-auto text-center leading-relaxed"
+      data-cms-p-rtt-text="homeThemeCardBody"
+      class="space-y-4 mb-12"
+      hidden={themesIntroParagraphs.length === 0}
+    >
+      {themesIntroParagraphs.map((para) => (
+        <p
+          data-rtt-text="homeThemeCardBody"
+          class="text-lg text-gray-600 max-w-2xl mx-auto text-center leading-relaxed"
         >
-          <h3 data-rtt-text="homeThemeCardTitle" class="text-2xl font-bold uppercase tracking-tight mb-4">
-            <span data-cms-text={`home.themes.${idx}.title`}>{theme.title}</span>{" "}
-            <span data-cms-text={`home.themes.${idx}.subtitle`} class="text-gray-400 font-normal lowercase">
-              {theme.subtitle}
-            </span>
-          </h3>
-          <p
-            data-cms-text={`home.themes.${idx}.description`}
-            data-rtt-text="homeThemeCardBody"
-            class="text-gray-700 leading-relaxed text-lg"
-          >
-            {theme.description}
-          </p>
-        </div>
+          {para}
+        </p>
       ))}
+    </div>
+    <div data-cms-themes="home.themes" class="grid grid-cols-1 md:grid-cols-2 gap-8 parallax-wrapper pb-16">
+      {themes.map((theme: any, idx: number) => {
+        const cardParas: string[] = Array.isArray(theme.paragraphs)
+          ? theme.paragraphs.filter(Boolean)
+          : theme.description
+            ? [theme.description]
+            : [];
+        return (
+          <div
+            data-rtt-pad="homeThemeCardPad"
+            class="border border-gray-200 p-10 hover:border-tiger-500 transition-colors bg-white shadow-sm parallax-layer"
+            style={`--parallax-offset: ${(idx + 1) * 80}px`}
+          >
+            <h3 data-rtt-text="homeThemeCardTitle" class="text-2xl font-bold uppercase tracking-tight mb-4">
+              <span data-cms-text={`home.themes.${idx}.title`}>{theme.title}</span>{" "}
+              <span data-cms-text={`home.themes.${idx}.subtitle`} class="text-gray-400 font-normal lowercase">
+                {theme.subtitle}
+              </span>
+            </h3>
+            <div class="space-y-4">
+              {cardParas.map((para) => (
+                <p
+                  data-rtt-text="homeThemeCardBody"
+                  class="text-gray-700 leading-relaxed text-lg"
+                >
+                  {para}
+                </p>
+              ))}
+            </div>
+          </div>
+        );
+      })}
     </div>
     
     <div class="mt-8 text-center parallax-layer" style="--parallax-offset: 50px">

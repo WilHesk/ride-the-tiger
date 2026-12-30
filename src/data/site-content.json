@@ -5,6 +5,9 @@
     "navAboutLabel": "About",
     "footerHeading": "Stay on top of the shift.",
     "footerBody": "New peer interviews, candid teardowns, and creative survival strategies delivered straight to your inbox every fortnight.",
+    "footerParagraphs": [
+      "New peer interviews, candid teardowns, and creative survival strategies delivered straight to your inbox every fortnight."
+    ],
     "footerButtonLabel": "Subscribe",
     "footerTagline": "Ride The Tiger. Documenting human creativity in the age of algorithms.",
     "copyrightName": "Ride The Tiger",
@@ -15,39 +18,56 @@
     "heroHeadingLine1": "Stop fighting the machine.",
     "heroHeadingHighlight": "Learn to ride the tiger.",
     "heroSub": "Candid, unfiltered conversations with copywriters, designers, and agency leaders navigating the real impact of AI on craft, commerce, and the creative psyche.",
+    "heroParagraphs": [
+      "Candid, unfiltered conversations with copywriters, designers, and agency leaders navigating the real impact of AI on craft, commerce, and the creative psyche."
+    ],
     "primaryCtaLabel": "Read the Interviews",
     "secondaryCtaLabel": "About the Project",
     "carouselHeading": "Inside the Messy Middle",
     "carouselHoldSeconds": 5,
     "pullQuote": "\"The creative industry is stuck in a dead-end debate between doom-mongering Luddites and breathless tech evangelists. We document what's actually happening in the messy middle.\"",
     "themesHeading": "The Four Questions We Ask Everyone",
+    "themesIntroParagraphs": [],
     "themes": [
       {
         "title": "1. The Bleed",
         "subtitle": "(Where AI Kills)",
-        "description": "The lost billable hours, commoditized skills, and creative compromises no one wants to admit out loud."
+        "description": "The lost billable hours, commoditized skills, and creative compromises no one wants to admit out loud.",
+        "paragraphs": [
+          "The lost billable hours, commoditized skills, and creative compromises no one wants to admit out loud."
+        ]
       },
       {
         "title": "2. The Leverage",
         "subtitle": "(Where AI Empowers)",
-        "description": "The tactical workflows, secret speed runs, and superpower tools making creatives faster and bolder."
+        "description": "The tactical workflows, secret speed runs, and superpower tools making creatives faster and bolder.",
+        "paragraphs": [
+          "The tactical workflows, secret speed runs, and superpower tools making creatives faster and bolder."
+        ]
       },
       {
         "title": "3. The Horizon",
         "subtitle": "(Where Craft Goes Next)",
-        "description": "Honest, hype-free projections on how brand storytelling, design, and commercial creative work are shifting."
+        "description": "Honest, hype-free projections on how brand storytelling, design, and commercial creative work are shifting.",
+        "paragraphs": [
+          "Honest, hype-free projections on how brand storytelling, design, and commercial creative work are shifting."
+        ]
       },
       {
         "title": "4. The Psyche",
         "subtitle": "(How It Feels)",
-        "description": "Beyond the bottom line—tackling burnout, identity crises, and rediscovering joy in human expression."
+        "description": "Beyond the bottom line—tackling burnout, identity crises, and rediscovering joy in human expression.",
+        "paragraphs": [
+          "Beyond the bottom line—tackling burnout, identity crises, and rediscovering joy in human expression."
+        ]
       }
     ],
     "bottomCtaLabel": "Read the Interviews"
   },
   "interviewsPage": {
     "heading": "The Interviews",
-    "subheading": "Unfiltered conversations on creative survival."
+    "subheading": "Unfiltered conversations on creative survival.",
+    "paragraphs": []
   },
   "about": {
     "heading": "About Ride The Tiger",
@@ -55,7 +75,12 @@
     "introHeading": "What is Ride The Tiger?",
     "introPara1": "Ride The Tiger is an independent interview publication documenting how artificial intelligence is reshaping the creative landscape. Through long-form, peer-to-peer dialogues with agency directors, independent copywriters, art directors, and creative strategists, we capture the ground truth of working with—and against—emerging generative tools.",
     "introPara2": "The name comes from the ancient paradox: once you are on the tiger’s back, you cannot simply jump off without getting mauled. AI isn’t going away, but blindly worshipping it is equally foolish. You have to learn to steer it.",
+    "introParagraphs": [
+      "Ride The Tiger is an independent interview publication documenting how artificial intelligence is reshaping the creative landscape. Through long-form, peer-to-peer dialogues with agency directors, independent copywriters, art directors, and creative strategists, we capture the ground truth of working with—and against—emerging generative tools.",
+      "The name comes from the ancient paradox: once you are on the tiger’s back, you cannot simply jump off without getting mauled. AI isn’t going away, but blindly worshipping it is equally foolish. You have to learn to steer it."
+    ],
     "whoHeading": "Who It’s For",
+    "whoParagraphs": [],
     "whoItems": [
       {
         "bold": "Freelance Creatives & Solo Operators:",
@@ -71,6 +96,7 @@
       }
     ],
     "whyHeading": "Why You Should Read It",
+    "whyParagraphs": [],
     "whyItems": [
       {
         "bold": "No Generic Prompts:",
@@ -85,6 +111,7 @@
         "text": "We celebrate genuine breakthroughs while calling out soulless slop."
       }
     ],
+    "extraSections": [],
     "ctaLabel": "Read the Interviews"
   },
   "seo": {
